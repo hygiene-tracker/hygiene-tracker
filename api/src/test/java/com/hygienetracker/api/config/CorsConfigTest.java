@@ -1,6 +1,8 @@
 package com.hygienetracker.api.config;
 
 import com.hygienetracker.api.controller.HealthController;
+import com.hygienetracker.api.repository.UserRepository;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -20,6 +22,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         properties = "app.cors.allowed-origins=https://web.example.com,http://localhost:8081")
 @Import(SecurityConfig.class)
 class CorsConfigTest {
+
+    @MockitoBean
+    private UserRepository userRepository;
 
     @Autowired
     private MockMvc mockMvc;
