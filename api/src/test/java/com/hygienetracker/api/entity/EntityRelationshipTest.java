@@ -6,12 +6,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import com.hygienetracker.api.service.AccountService;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Transactional
 class EntityRelationshipTest {
+
+    @Autowired
+    private AccountService accountService;
 
     @Autowired
     private EntityManager entityManager;
@@ -70,9 +74,8 @@ class EntityRelationshipTest {
         assertEquals("test@example.com", savedLog.getUser().getEmail());
         assertEquals("USER", savedLog.getUser().getRole());
 
-        // Delete the user
-        User savedUser = entityManager.find(User.class, userId);
-        entityManager.remove(savedUser);
+        // Delete the user through the actual account deletion service
+        accountService.deleteAccount(userId);
         entityManager.flush();
         entityManager.clear();
 
