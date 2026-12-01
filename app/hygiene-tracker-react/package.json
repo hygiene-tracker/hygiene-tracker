@@ -42,8 +42,8 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
-    "minimatch": "11.0.1",
-    "glob": "14.0.2"
+    "minimatch": "11.0.10",
+    "glob": "14.0.6"
   },
   "scripts": {
     "start": "expo start",
