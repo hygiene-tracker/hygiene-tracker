@@ -1,4 +1,3 @@
-
 package com.hygienetracker.api.dto;
 
 import java.time.LocalDate;
@@ -9,12 +8,12 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 public record LogShowerRequest(
-        @NotNull
+        @NotNull(message = "Duration must be 1–120 minutes")
         @Min(value = 1, message = "Duration must be 1–120 minutes")
         @Max(value = 120, message = "Duration must be 1–120 minutes")
         Integer minutes,
 
-        @NotNull
+        @NotNull(message = "Shower date is required")
         LocalDate localDate,
 
         @JsonProperty(defaultValue = "false")

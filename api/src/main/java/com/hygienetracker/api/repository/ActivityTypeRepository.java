@@ -1,4 +1,3 @@
-
 package com.hygienetracker.api.repository;
 
 import java.util.Optional;

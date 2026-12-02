@@ -1,4 +1,3 @@
-
 package com.hygienetracker.api.dto;
 
 import java.time.Instant;
