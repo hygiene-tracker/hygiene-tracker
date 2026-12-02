@@ -156,7 +156,10 @@ paths:
       tags: [Me]
       operationId: updateMe
       summary: Update my display name and avatar (PRD-2)
-      description: Send only the fields to change.
+      description: |
+        Send only the fields to change; fields left out keep their value. Every field is checked
+        before anything is saved, so one invalid field means nothing changes. A missing or
+        malformed body is also a 400.
       requestBody:
         required: true
         content:
@@ -682,7 +685,7 @@ components:
           type: string
           nullable: true
           description: Preset avatar key. Null until chosen.
-          example: duck
+          example: avatar-1
         role:
           type: string
           enum: [USER, ADMIN]
@@ -701,8 +704,9 @@ components:
           example: Fresh Prince
         avatar:
           type: string
-          description: A preset avatar key.
-          example: duck
+          description: A preset avatar key. Anything else returns "Avatar must be one of the preset avatars".
+          enum: [avatar-1, avatar-2, avatar-3, avatar-4, avatar-5, avatar-6]
+          example: avatar-1
     Stats:
       type: object
       required: [streak, score, daysSinceLastShower, pointsLostToMissedDays]

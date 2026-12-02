@@ -37,6 +37,19 @@ public record Problem(
      * The request ID is random until a request-ID filter ties it to the request's log line.
      */
     public static ResponseEntity<Problem> response(HttpStatus status, String detail, String instance) {
+        return response(status, detail, instance, null);
+    }
+
+    /**
+     * Builds a validation error response: {@code detail} is the first field's message and
+     * {@code errors} lists every invalid field.
+     */
+    public static ResponseEntity<Problem> validation(List<FieldError> errors, String instance) {
+        return response(HttpStatus.BAD_REQUEST, errors.getFirst().message(), instance, errors);
+    }
+
+    private static ResponseEntity<Problem> response(
+            HttpStatus status, String detail, String instance, List<FieldError> errors) {
         Problem body = new Problem(
                 "about:blank",
                 status.getReasonPhrase(),
@@ -44,7 +57,7 @@ public record Problem(
                 detail,
                 instance,
                 UUID.randomUUID().toString(),
-                null);
+                errors);
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
     }
 }
