@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { apiFetch } from '@/services/api-client';
 
-import { STATS_ERROR_MESSAGES, describeLastShower, fetchMyStats } from './stats';
+import { STATS_ERROR_MESSAGES, describeLastShower, fetchMyStats, statCards, type Stats } from './stats';
 
 jest.mock('@/services/api-client', () => ({ apiFetch: jest.fn() }));
 
@@ -48,12 +48,43 @@ describe('fetchMyStats', () => {
   });
 });
 
+function stats(overrides: Partial<Stats>): Stats {
+  return { streak: 0, score: 0, daysSinceLastShower: 0, pointsLostToMissedDays: 0, ...overrides };
+}
+
+describe('statCards', () => {
+  it('shows "3 days since last shower" and 6 points lost when the last shower was 3 days ago', () => {
+    const cards = statCards(stats({ score: 4, daysSinceLastShower: 3, pointsLostToMissedDays: 6 }));
+
+    expect(cards).toContainEqual({ label: 'Last shower', value: '3 days since last shower' });
+    expect(cards).toContainEqual({ label: 'Missed days', value: '6 points lost' });
+  });
+
+  it('shows a first-shower prompt instead of numbers for a user who has never showered', () => {
+    expect(statCards(stats({ daysSinceLastShower: null }))).toBeNull();
+  });
+
+  it('shows the streak and the 30-day score', () => {
+    const cards = statCards(stats({ streak: 1, score: 10 }));
+
+    expect(cards).toContainEqual({ label: 'Streak', value: '1 day' });
+    expect(cards).toContainEqual({ label: 'Score (30 days)', value: '10', negative: false });
+  });
+
+  it('marks a negative score so it shows in red', () => {
+    expect(statCards(stats({ score: -12, daysSinceLastShower: 5 }))).toContainEqual({
+      label: 'Score (30 days)',
+      value: '-12',
+      negative: true,
+    });
+  });
+});
+
 describe('describeLastShower', () => {
   it.each([
-    [null, 'None yet'],
-    [0, 'Today'],
-    [1, 'Yesterday'],
-    [3, '3 days ago'],
+    [0, 'Showered today'],
+    [1, '1 day since last shower'],
+    [3, '3 days since last shower'],
   ])('describes %p days as "%s"', (days, text) => {
     expect(describeLastShower(days)).toBe(text);
   });

@@ -5,14 +5,14 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { describeLastShower, fetchMyStats, type StatsResult } from '@/services/stats';
+import { fetchMyStats, statCards, type StatsResult } from '@/services/stats';
 
 const NEGATIVE_SCORE_COLOR = '#B42318';
 
 /**
  * The signed-in user's streak, score, last shower and points lost (PRD-5.3, `GET /api/me/stats`).
  * Reloads whenever the screen comes back into focus, so the numbers update after logging a shower.
- * Shows a loading state, a retryable error state, and an empty state for users with no showers.
+ * Shows a loading state, a retryable error state, and a prompt instead of numbers for users with no showers.
  */
 export function StatsPanel() {
   const [result, setResult] = useState<StatsResult | null>(null);
@@ -58,24 +58,28 @@ export function StatsPanel() {
     );
   }
 
-  const { streak, score, daysSinceLastShower, pointsLostToMissedDays } = result.stats;
-  return (
-    <View>
-      {daysSinceLastShower === null && (
-        <ThemedText themeColor="textSecondary" style={styles.emptyNote}>
-          No showers logged yet. Log your first one to start a streak.
+  const cards = statCards(result.stats);
+  if (cards === null) {
+    return (
+      <ThemedView type="backgroundElement" style={styles.emptyCard}>
+        <ThemedText type="smallBold">No showers logged yet</ThemedText>
+        <ThemedText themeColor="textSecondary">
+          Log your first shower to start a streak and earn points.
         </ThemedText>
-      )}
-      <View style={styles.grid}>
-        <StatCard label="Streak" value={`${streak} ${streak === 1 ? 'day' : 'days'}`} />
+      </ThemedView>
+    );
+  }
+
+  return (
+    <View style={styles.grid}>
+      {cards.map((card) => (
         <StatCard
-          label="Score (30 days)"
-          value={String(score)}
-          valueColor={score < 0 ? NEGATIVE_SCORE_COLOR : undefined}
+          key={card.label}
+          label={card.label}
+          value={card.value}
+          valueColor={card.negative ? NEGATIVE_SCORE_COLOR : undefined}
         />
-        <StatCard label="Last shower" value={describeLastShower(daysSinceLastShower)} />
-        <StatCard label="Points lost to missed days" value={String(pointsLostToMissedDays)} />
-      </View>
+      ))}
     </View>
   );
 }
@@ -86,7 +90,7 @@ function StatCard({ label, value, valueColor }: { label: string; value: string; 
       <ThemedText type="small" themeColor="textSecondary">
         {label}
       </ThemedText>
-      <ThemedText type="subtitle" style={valueColor ? { color: valueColor } : undefined}>
+      <ThemedText style={[styles.value, valueColor ? { color: valueColor } : undefined]}>
         {value}
       </ThemedText>
     </ThemedView>
@@ -115,13 +119,20 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
-  emptyNote: {
-    marginBottom: Spacing.three,
+  emptyCard: {
+    gap: Spacing.two,
+    padding: Spacing.four,
+    borderRadius: Spacing.three,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.three,
+  },
+  value: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700',
   },
   card: {
     flexBasis: '40%',
