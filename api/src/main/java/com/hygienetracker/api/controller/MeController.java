@@ -79,6 +79,10 @@ public class MeController {
         return Problem.validation(exception.errors(), PATH);
     }
 
+    /**
+     * Normally unreachable: {@code JwtConfig} already rejects tokens of deleted users with 401.
+     * Kept for the rare case where the account is deleted while this request is running.
+     */
     @ExceptionHandler(UserNotFoundException.class)
     ResponseEntity<Problem> userNotFound(UserNotFoundException exception) {
         return Problem.response(HttpStatus.NOT_FOUND, exception.getMessage(), PATH);

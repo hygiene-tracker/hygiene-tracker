@@ -151,12 +151,6 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '404':
-          description: The token is valid but the account no longer exists (for example, deleted).
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
 
     patch:
       tags: [Me]
@@ -197,12 +191,6 @@ paths:
                     message: Display name is required
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '404':
-          description: The token is valid but the account no longer exists (for example, deleted).
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
 
     delete:
       tags: [Me]

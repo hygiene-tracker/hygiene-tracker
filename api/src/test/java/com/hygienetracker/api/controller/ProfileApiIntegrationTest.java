@@ -174,7 +174,7 @@ class ProfileApiIntegrationTest {
     }
 
     @Test
-    void deletedUserWithAStillValidTokenGets404() {
+    void deletedUserWithAStillValidTokenGets401() {
         long userId = createUser("deleted@example.com");
         String token = tokenFor(userId);
         jdbc.update("DELETE FROM users WHERE id = ?", userId);
@@ -182,9 +182,7 @@ class ProfileApiIntegrationTest {
         given().auth().oauth2(token)
         .when().get("/api/me")
         .then()
-                .statusCode(404)
-                .contentType(PROBLEM_JSON)
-                .body("detail", equalTo("User account not found"));
+                .statusCode(401);
     }
 
     @Test
