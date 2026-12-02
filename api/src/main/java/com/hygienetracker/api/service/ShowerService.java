@@ -3,6 +3,12 @@ package com.hygienetracker.api.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+
+import com.hygienetracker.api.dto.ShowerPageResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import com.hygienetracker.api.dto.LogShowerRequest;
 import com.hygienetracker.api.dto.LogShowerResponse;
@@ -87,5 +93,41 @@ public class ShowerService {
                 detail.getExfoliant());
 
         return new LogShowerResponse(shower, updatedStats);
+    }
+
+    @Transactional(readOnly = true)
+    public ShowerPageResponse getMyShowers(Long userId, int page, int size) {
+        Sort sort = Sort.by(
+                Sort.Order.desc("localDate"),
+                Sort.Order.desc("loggedAt"),
+                Sort.Order.desc("id"));
+
+        Page<ActivityLog> showerPage = activityLogs.findShowersByUserId(
+                userId,
+                PageRequest.of(page, size, sort));
+
+        List<LogShowerResponse.Shower> showers = showerPage.getContent()
+                .stream()
+                .map(log -> {
+                    ShowerDetail detail = log.getShowerDetail();
+
+                    return new LogShowerResponse.Shower(
+                            log.getId(),
+                            log.getMinutes(),
+                            log.getLocalDate(),
+                            log.getLoggedAt(),
+                            detail != null && detail.getShampoo(),
+                            detail != null && detail.getConditioner(),
+                            detail != null && detail.getBodyWash(),
+                            detail != null && detail.getExfoliant());
+                })
+                .toList();
+
+        return new ShowerPageResponse(
+                showers,
+                showerPage.getNumber(),
+                showerPage.getSize(),
+                showerPage.getTotalElements(),
+                showerPage.getTotalPages());
     }
 }
