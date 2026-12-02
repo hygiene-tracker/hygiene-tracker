@@ -67,7 +67,8 @@
     ],
     "collectCoverageFrom": [
       "src/validation/**/*.{ts,tsx}",
-      "!src/validation/**/*.test.{ts,tsx}"
+      "src/services/stats.ts",
+      "!src/**/*.test.{ts,tsx}"
     ],
     "coverageThreshold": {
       "global": {
@@ -76,6 +77,9 @@
         "lines": 80,
         "statements": 80
       }
+    },
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1"
     }
   }
 }
