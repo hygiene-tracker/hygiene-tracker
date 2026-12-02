@@ -188,6 +188,162 @@ class ShowerApiIntegrationTest {
         org.junit.jupiter.api.Assertions.assertEquals(0, count);
     }
 
+    @Test
+    void getShowersReturnsOnlyAuthenticatedUsersHistory() {
+        long firstUserId = createUser("history-first@example.com");
+        long secondUserId = createUser("history-second@example.com");
+
+        logShower(firstUserId, 10);
+        logShower(secondUserId, 20);
+
+        given()
+                .auth().oauth2(tokenFor(firstUserId))
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(200)
+                .contentType(ContentType.JSON)
+                .body("content.size()", equalTo(1))
+                .body("content[0].minutes", equalTo(10))
+                .body("totalElements", equalTo(1))
+                .body("page", equalTo(0))
+                .body("size", equalTo(20))
+                .body("totalPages", equalTo(1));
+    }
+
+    @Test
+    void getShowersReturnsNewestFirstWithPagination() {
+        long userId = createUser("history-pagination@example.com");
+
+        logShower(userId, 10);
+        logShower(userId, 20);
+        logShower(userId, 30);
+
+        // First page: newest two showers.
+        given()
+                .auth().oauth2(tokenFor(userId))
+                .queryParam("page", 0)
+                .queryParam("size", 2)
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(200)
+                .body("content.size()", equalTo(2))
+                .body("content[0].minutes", equalTo(30))
+                .body("content[1].minutes", equalTo(20))
+                .body("page", equalTo(0))
+                .body("size", equalTo(2))
+                .body("totalElements", equalTo(3))
+                .body("totalPages", equalTo(2));
+
+        // Second page: the remaining shower.
+        given()
+                .auth().oauth2(tokenFor(userId))
+                .queryParam("page", 1)
+                .queryParam("size", 2)
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(200)
+                .body("content.size()", equalTo(1))
+                .body("content[0].minutes", equalTo(10))
+                .body("page", equalTo(1))
+                .body("size", equalTo(2))
+                .body("totalElements", equalTo(3))
+                .body("totalPages", equalTo(2));
+    }
+
+    @Test
+    void getShowersReturnsEmptyPageWhenUserHasNoShowers() {
+        long userId = createUser("empty-history@example.com");
+
+        given()
+                .auth().oauth2(tokenFor(userId))
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(200)
+                .body("content.size()", equalTo(0))
+                .body("page", equalTo(0))
+                .body("size", equalTo(20))
+                .body("totalElements", equalTo(0))
+                .body("totalPages", equalTo(0));
+    }
+
+    @Test
+    void invalidPageGets400() {
+        long userId = createUser("invalid-page@example.com");
+
+        given()
+                .auth().oauth2(tokenFor(userId))
+                .queryParam("page", -1)
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(400);
+    }
+    
+    @Test
+    void invalidPageSizeGets400() {
+        long userId = createUser("invalid-size@example.com");
+
+        given()
+                .auth().oauth2(tokenFor(userId))
+                .queryParam("size", 101)
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(400);
+    }
+    
+    @Test
+    void zeroPageSizeGets400() {
+        long userId = createUser("zero-size@example.com");
+
+        given()
+                .auth().oauth2(tokenFor(userId))
+                .queryParam("size", 0)
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(400);
+    }
+
+    @Test
+    void getShowersWithoutTokenGets401() {
+        given()
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(401);
+    }
+
+    @Test
+    void nonNumericPageGets400() {
+        long userId = createUser("non-numeric-page@example.com");
+
+        given()
+                .auth().oauth2(tokenFor(userId))
+                .queryParam("page", "abc")
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(400);
+    }
+
+    @Test
+    void nonNumericPageSizeGets400() {
+        long userId = createUser("non-numeric-size@example.com");
+
+        given()
+                .auth().oauth2(tokenFor(userId))
+                .queryParam("size", "abc")
+        .when()
+                .get("/api/showers")
+        .then()
+                .statusCode(400);
+    }
+
     private LocalDate today() {
         return LocalDate.now(clock);
     }
@@ -205,5 +361,25 @@ class ShowerApiIntegrationTest {
         return tokens.signIn(
                 AuthUser.newUser(userId, "user" + userId + "@example.com"))
                 .token();
+    }
+
+    private long logShower(long userId, int minutes) {
+        Number id = given()
+                .auth().oauth2(tokenFor(userId))
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                                "minutes": %d,
+                                "localDate": "%s"
+                        }
+                        """.formatted(minutes, today()))
+        .when()
+                .post("/api/showers")
+        .then()
+                .statusCode(201)
+                .extract()
+                .path("shower.id");
+
+        return id.longValue();
     }
 }
