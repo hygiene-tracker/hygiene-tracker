@@ -14,6 +14,8 @@ type AuthContextValue = {
   isLoading: boolean;
   signIn: (response: AuthResponse) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Replaces the saved user (after a profile change) and keeps the same token. */
+  updateUser: (user: AuthUser) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -50,6 +52,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       signOut: async () => {
         await clearAuth();
         setAuth(null);
+      },
+      updateUser: async (nextUser) => {
+        if (!auth) return;
+        const next = { ...auth, user: nextUser };
+        await saveAuth(next);
+        setAuth(next);
       },
     }),
     [auth, isLoading]
