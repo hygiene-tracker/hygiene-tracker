@@ -23,7 +23,10 @@ public class AppTokenService {
     /** How long a token is valid. */
     public static final Duration TOKEN_LIFETIME = Duration.ofHours(1);
 
-    /** The claim holding the user's roles, read by {@code SecurityConfig} for {@code hasRole(...)}. */
+    /**
+     * The user's role when the token was issued. Not used for access checks: {@code SecurityConfig}
+     * reads the role from the database, so a revoked admin loses access right away.
+     */
     public static final String ROLES_CLAIM = "roles";
 
     private final JwtEncoder encoder;
