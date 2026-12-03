@@ -68,6 +68,7 @@
     "collectCoverageFrom": [
       "src/validation/**/*.{ts,tsx}",
       "src/services/stats.ts",
+      "src/services/profile.ts",
       "!src/**/*.test.{ts,tsx}"
     ],
     "coverageThreshold": {

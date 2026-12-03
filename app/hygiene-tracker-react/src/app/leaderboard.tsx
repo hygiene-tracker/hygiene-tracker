@@ -1,8 +1,10 @@
+import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TopNav } from '@/components/top-nav';
+import { avatarSource } from '@/lib/avatars';
 import { fetchLeaderboard, type LeaderboardEntry } from '@/services/leaderboard';
 
 const colors = {
@@ -41,6 +43,25 @@ const oceanParticles = [
 
 function visibleDisplayName(entry: LeaderboardEntry): string {
   return entry.displayName ?? '—';
+}
+
+function Avatar({ keyName, loser = false }: { keyName: string | null; loser?: boolean }) {
+  const source = avatarSource(keyName);
+
+  return (
+    <View style={loser ? styles.loserAvatar : styles.userAvatar}>
+      {source ? (
+        <Image
+          source={source}
+          contentFit="contain"
+          style={loser ? styles.loserAvatarImage : styles.userAvatarImage}
+          accessibilityLabel={keyName ? `Avatar ${keyName.replace('avatar-', '')}` : 'Avatar'}
+        />
+      ) : (
+        <Text style={loser ? styles.loserAvatarText : styles.userAvatarText}>?</Text>
+      )}
+    </View>
+  );
 }
 
 function OceanParticle({ particle }: { particle: (typeof oceanParticles)[number] }) {
@@ -198,9 +219,7 @@ export default function LeaderboardScreen() {
           ) : leaderboardEntries.map((entry) => (
               <View key={entry.userId} style={styles.tableRow}>
                 <View style={[styles.displayNameCell, styles.displayNameColumn]}>
-                  <View style={styles.userAvatar}>
-                    <Text style={styles.userAvatarText}>{entry.avatar ?? '?'}</Text>
-                  </View>
+                  <Avatar keyName={entry.avatar} />
                   <Text style={styles.userName}>{visibleDisplayName(entry)}</Text>
                 </View>
                 <Text style={[styles.score, styles.scoreColumn]}>{entry.score ?? '—'}</Text>
@@ -256,9 +275,7 @@ export default function LeaderboardScreen() {
               ) : (
                 losers.map((entry) => (
                   <View key={`loser-${entry.userId}`} style={styles.loserRow}>
-                    <View style={styles.loserAvatar}>
-                      <Text style={styles.loserAvatarText}>{entry.avatar ?? '?'}</Text>
-                    </View>
+                    <Avatar keyName={entry.avatar} loser />
                     <View style={styles.loserCopy}>
                       <Text style={styles.loserName}>{visibleDisplayName(entry)}</Text>
                       <Text style={styles.loserScore}>Score {entry.score ?? '—'} · Streak {entry.streak ?? '—'}</Text>
@@ -317,6 +334,7 @@ const styles = StyleSheet.create({
   tableRow: { flexDirection: 'row', alignItems: 'center', minHeight: 78, borderBottomWidth: 1, borderBottomColor: colors.paleBlue },
   displayNameCell: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   userAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.paleBlue, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line },
+  userAvatarImage: { width: 42, height: 42, borderRadius: 21 },
   userAvatarText: { color: colors.blue, fontSize: 15, fontWeight: '800' },
   userName: { color: colors.ink, fontSize: 16, fontWeight: '700', flexShrink: 1 },
   score: { color: colors.ink, fontSize: 17, fontWeight: '800' },
@@ -334,6 +352,7 @@ const styles = StyleSheet.create({
   loserEmpty: { color: colors.muted, fontSize: 13 },
   loserRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
   loserAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line },
+  loserAvatarImage: { width: 32, height: 32, borderRadius: 16 },
   loserAvatarText: { color: colors.blue, fontSize: 13, fontWeight: '800' },
   loserCopy: { flex: 1 },
   loserName: { color: colors.ink, fontSize: 15, fontWeight: '800' },
