@@ -24,7 +24,8 @@ only in Render's environment settings and the team's password manager, never in 
 
 ## Deploy
 
-Production deploys only from a tagged GitHub release (`v0.3.0`), cut by the sprint's merge captain.
+Production deploys only from a tagged GitHub release (`v1.0.0`, ...), cut by the sprint's merge
+captain. Auto-deploy is off on both Render services.
 
 1. The captain publishes the release: GitHub, **Releases**, **Draft a new release**, new tag on
    `main`, **Generate release notes**, **Publish**.
@@ -67,7 +68,7 @@ it from Git isn't enough, because the history is public.
 
 For each one:
 
-1. Create the new value as shown above.
+1. Create the new value as shown above, off-screen. Never show a secret value while presenting.
 2. In Render, open `hygiene-tracker`, **Environment**, replace the value, and **Save**. Render
    redeploys the API with it.
 3. Update the team password manager.
@@ -138,7 +139,8 @@ to a comma-separated list of the users' sign-in emails, and **Save** (Render red
 the API makes each listed user who has already signed in an admin. Someone who signs in for the first
 time later is promoted on the next deploy or restart. Removing an email doesn't demote anyone.
 
-**Grant or revoke the role** (admin only). Find the user's ID with the user list, then:
+**Grant or revoke the role** (admin only): in the web app, open **Admin**, press ⚙ on the user's
+row and flip **Admin / User**. Without the web app, use curl (find the user's ID with the list):
 
 ```bash
 API=https://hygiene-tracker.onrender.com
@@ -150,6 +152,6 @@ curl -i -X DELETE -H "Authorization: Bearer $TOKEN" "$API/api/admin/users/<id>/a
 
 Both return `204`. Revoking your own role returns `409`; an unknown ID returns `404`.
 
-**Show the 403 after revoking:** with the revoked user's token (from their own browser), call
-`GET $API/api/admin/users`. It returns `403` with "You don't have permission to do that", right
-away, without signing out.
+**Show the 403 after revoking:** the revoked user reloads the Admin page without signing out and
+sees "You don't have permission to do that". With curl, their token gets `403` from
+`GET $API/api/admin/users` right away.
