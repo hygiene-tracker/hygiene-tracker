@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { ShowerLogForm } from '@/components/shower-log-form';
 import { StatsPanel } from '@/components/stats-panel';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -7,9 +9,10 @@ import { TopNav } from '@/components/top-nav';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 
-/** Home: a greeting and the signed-in user's stats (PRD-5.3). */
+/** Home: a greeting, shower logging form, and the signed-in user's stats. */
 export function HomeScreen() {
   const { user } = useAuth();
+  const [statsRefreshKey, setStatsRefreshKey] = useState(0);
   const greeting = user?.displayName ? `Hi, ${user.displayName}` : 'Welcome back';
 
   return (
@@ -22,7 +25,8 @@ export function HomeScreen() {
         <ThemedText themeColor="textSecondary" style={styles.subtitle}>
           Your streak and score update every time you log a shower.
         </ThemedText>
-        <StatsPanel />
+        <StatsPanel refreshKey={statsRefreshKey} />
+        <ShowerLogForm onLogged={() => setStatsRefreshKey((current) => current + 1)} />
       </ScrollView>
     </ThemedView>
   );
