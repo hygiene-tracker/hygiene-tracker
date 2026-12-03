@@ -157,12 +157,14 @@ function SettingToggle({
   offColor,
   label,
   onToggle,
+  disabled = false,
 }: {
   enabled: boolean;
   onColor: string;
   offColor: string;
   label: string;
   onToggle: () => void;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
@@ -170,8 +172,9 @@ function SettingToggle({
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: enabled }}
+      disabled={disabled}
       onPress={onToggle}
-      style={[styles.settingToggle, { backgroundColor: enabled ? onColor : offColor }]}>
+      style={[styles.settingToggle, { backgroundColor: enabled ? onColor : offColor }, disabled && styles.disabledToggle]}>
       <View style={[styles.toggleThumb, enabled ? styles.toggleThumbOn : styles.toggleThumbOff]} />
     </Pressable>
   );
@@ -181,14 +184,34 @@ export default function AdminScreen() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
+  const [updatingRoleId, setUpdatingRoleId] = useState<number | null>(null);
 
-  const toggleRole = (userId: number) => {
-    setUsers((currentUsers) => currentUsers.map((user) => (
-      user.id === userId
-        ? { ...user, role: user.role === 'ADMIN' ? 'USER' : 'ADMIN' }
-        : user
-    )));
+  const toggleRole = async (user: AdminUser) => {
+    setUpdatingRoleId(user.id);
+    setActionError(null);
+
+    try {
+      const promoting = user.role === 'USER';
+      const response = await apiFetch(`/api/admin/users/${user.id}/admin-role`, {
+        method: promoting ? 'PUT' : 'DELETE',
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || `Unable to update role (${response.status})`);
+      }
+
+      setUsers((currentUsers) => currentUsers.map((currentUser) => (
+        currentUser.id === user.id
+          ? { ...currentUser, role: promoting ? 'ADMIN' : 'USER' }
+          : currentUser
+      )));
+    } catch (roleError) {
+      setActionError(roleError instanceof Error ? roleError.message : 'Unable to update the user role.');
+    } finally {
+      setUpdatingRoleId(null);
+    }
   };
 
   const toggleBanned = (userId: number) => {
@@ -288,7 +311,8 @@ export default function AdminScreen() {
                             onColor="#32D583"
                             offColor="#8B5CF6"
                             label="Admin or user"
-                            onToggle={() => toggleRole(user.id)}
+                            onToggle={() => void toggleRole(user)}
+                            disabled={updatingRoleId === user.id}
                           />
                         </View>
                         <View style={styles.switchOption}>
@@ -308,6 +332,9 @@ export default function AdminScreen() {
                           style={styles.deleteButton}>
                           <ThemedText style={styles.deleteButtonText}>Delete account</ThemedText>
                         </Pressable>
+                        {actionError && expandedUserId === user.id && (
+                          <ThemedText style={styles.actionError}>{actionError}</ThemedText>
+                        )}
                       </View>
                     )}
                   </Fragment>
@@ -465,6 +492,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
+  disabledToggle: {
+    opacity: 0.55,
+  },
   toggleThumb: {
     width: 34,
     height: 22,
@@ -487,6 +517,11 @@ const styles = StyleSheet.create({
   switchLabel: {
     fontSize: 13,
     color: '#E9E3F5',
+  },
+  actionError: {
+    maxWidth: 220,
+    color: '#FCA5A5',
+    fontSize: 12,
   },
   deleteButton: {
     paddingHorizontal: 12,
