@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { ProfileEditor } from '@/components/profile-editor';
 import { TopNav } from '@/components/top-nav';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -17,7 +18,7 @@ import { useAuth } from '@/context/auth-context';
 import { apiFetch } from '@/services/api-client';
 
 export default function AccountScreen() {
-  const { user, signOut } = useAuth();
+  const { signOut } = useAuth();
 
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -66,37 +67,18 @@ export default function AccountScreen() {
         </ThemedText>
 
         <ThemedText themeColor="textSecondary" style={styles.description}>
-          Manage your account information and settings.
+          Set your display name and avatar, or delete your account.
         </ThemedText>
 
-        <View style={styles.card}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            Profile
-          </ThemedText>
+        <ProfileEditor />
 
-          <ThemedText style={styles.label}>Display Name</ThemedText>
-          <ThemedText style={styles.value}>
-            {user?.displayName || 'Not set'}
-          </ThemedText>
-
-          <ThemedText style={styles.label}>Email</ThemedText>
-          <ThemedText style={styles.value}>
-            {user?.email || 'Not available'}
-          </ThemedText>
-
-          <ThemedText style={styles.label}>Account Role</ThemedText>
-          <ThemedText style={styles.value}>
-            {user?.role || 'USER'}
-          </ThemedText>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Sign out"
-            onPress={() => void handleSignOut()}
-            style={styles.logoutButton}>
-            <ThemedText style={styles.logoutText}>Sign out</ThemedText>
-          </Pressable>
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+          onPress={() => void handleSignOut()}
+          style={styles.logoutButton}>
+          <ThemedText style={styles.logoutText}>Sign out</ThemedText>
+        </Pressable>
 
         <View style={styles.dangerCard}>
           <ThemedText type="subtitle" style={styles.dangerTitle}>
@@ -194,29 +176,7 @@ const styles = StyleSheet.create({
     color: '#5B7083',
     lineHeight: 23,
   },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
-    gap: 10,
-    borderWidth: 1,
-    borderColor: '#C8D9EF',
-  },
-  sectionTitle: {
-    color: '#102A43',
-    marginBottom: 8,
-  },
-  label: {
-    color: '#5B7083',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  value: {
-    color: '#102A43',
-    marginBottom: 8,
-  },
   logoutButton: {
-    marginTop: 8,
     alignSelf: 'flex-start',
     paddingVertical: 11,
     paddingHorizontal: 18,
