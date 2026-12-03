@@ -24,8 +24,7 @@ only in Render's environment settings and the team's password manager, never in 
 
 ## Deploy
 
-Production deploys only from a tagged GitHub release (`v0.3.0`, `v0.4.0`, ...), cut by the
-sprint's merge captain. Until `v0.3.0` is released, Render still deploys `main` on every merge.
+Production deploys only from a tagged GitHub release (`v0.3.0`), cut by the sprint's merge captain.
 
 1. The captain publishes the release: GitHub, **Releases**, **Draft a new release**, new tag on
    `main`, **Generate release notes**, **Publish**.
@@ -107,8 +106,9 @@ running: on Render it may be asleep (wait a few minutes) or failed to start (che
 | Database activity and limits | Neon, project `hygiene-tracker`, **Monitoring** |
 | Local stack | `docker compose logs api` (add `-f` to follow) |
 
-Every error response includes a `requestId` (see the [error model](error-model.md)). Search for it
-in the Render logs to find that request.
+Error responses include a `requestId` (see the [error model](error-model.md)), but the API does
+not log it yet, and it does not write one log line per request. So a single request can't be looked
+up by its ID; errors that throw an exception show up in **Logs** with their stack trace.
 
 ## Database unreachable
 

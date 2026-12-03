@@ -15,8 +15,8 @@ or Google. Admins moderate the leaderboard.
 - [Run it locally](#run-it-locally)
   - [1. Start the API and database](#1-start-the-api-and-database)
   - [2. Start the web app](#2-start-the-web-app)
-  - [3. Android (optional for a local run)](#3-android-optional-for-a-local-run)
-  - [4. Sign-in (optional for a local run)](#4-sign-in-optional-for-a-local-run)
+  - [3. Android](#3-android)
+  - [4. Sign-in](#4-sign-in)
   - [5. Stop the stack](#5-stop-the-stack)
 - [Run the tests](#run-the-tests)
   - [API tests](#api-tests)
@@ -74,7 +74,7 @@ compose.yml   Local stack: API + PostgreSQL
 | [Docker Desktop](https://docs.docker.com/get-docker/) (or Docker Engine with Compose) | Compose v2 or newer | Running the stack, and the API tests (Testcontainers) |
 | JDK | 21 | Running the API tests |
 | Node.js | 20 or newer | The Expo app |
-| Android Studio | Latest, with Android SDK Platform 36 | The Android app (optional for a local run) |
+| Android Studio | Latest, with Android SDK Platform 36 | The Android app |
 
 ### Commands on each OS
 
@@ -137,7 +137,7 @@ npx expo start --web
 
 The web app opens at <http://localhost:8081> and talks to the API at `http://localhost:8080`.
 
-### 3. Android (optional for a local run)
+### 3. Android
 
 Android needs Android Studio and a development build (Expo Go cannot register the app's sign-in
 redirect). If Expo reports "Failed to resolve the Android SDK path", set `ANDROID_HOME` to your
@@ -154,11 +154,11 @@ On Android, `localhost` is the device itself, so change `EXPO_PUBLIC_API_BASE_UR
 `.env` first: `http://10.0.2.2:8080` for the emulator, or `http://<your computer's LAN IP>:8080`
 for a physical phone.
 
-### 4. Sign-in (optional for a local run)
+### 4. Sign-in
 
-You don't need sign-in to run the stack or the tests. Without OAuth credentials, the sign-in
-endpoints return `503` and everything else works. To try sign-in, use the
-[live web app](https://hygiene-tracker-web.onrender.com).
+Every screen after the login page needs sign-in. Without OAuth credentials, the API and the tests
+still run, but the sign-in endpoints return `503`, so the local app stops at the login page. To use
+the app without credentials, use the [live web app](https://hygiene-tracker-web.onrender.com).
 
 The OAuth client secrets are private to the team and are never shared. Team members set up local
 sign-in with these values (secrets go only in the API's environment):
@@ -227,7 +227,7 @@ npm run test:connection
 
 ### Sign-in check (team only)
 
-Team members with local OAuth credentials ([step 4](#4-sign-in-optional-for-a-local-run)) can check the full
+Team members with local OAuth credentials ([step 4](#4-sign-in)) can check the full
 sign-in flow: start the web app, open the login screen, sign in with Google and GitHub one at a
 time, confirm the Explore screen shows the signed-in account, reload the page to check the session
 persists, then use **Sign out** and check the login screen returns.
