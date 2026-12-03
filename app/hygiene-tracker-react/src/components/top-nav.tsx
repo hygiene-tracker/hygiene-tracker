@@ -5,6 +5,7 @@ import { Animated, Pressable, StyleSheet, type PressableProps } from 'react-nati
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useAuth } from '@/context/auth-context';
 
 const tabs = [
   { label: 'Home', href: '/' as const },
@@ -16,13 +17,15 @@ const tabs = [
 
 export function TopNav() {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const visibleTabs = tabs.filter((tab) => tab.href !== '/admin' || user?.role === 'ADMIN');
 
   return (
     <ThemedView style={[styles.bar, { borderBottomColor: '#C8D9EF' }]}>
       <ThemedView style={styles.inner}>
         <ThemedText type="smallBold" style={styles.brand}>Hygiene Tracker</ThemedText>
         <ThemedView style={styles.tabs}>
-          {tabs.map((tab) => {
+          {visibleTabs.map((tab) => {
             const isActive = tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href);
             return (
               <Link key={tab.href} href={tab.href as unknown as Href} asChild>

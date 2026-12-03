@@ -23,8 +23,10 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public AdminUserPageResponse listUsers(int page, int size) {
-        Page<User> userPage = users.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id")));
+    public AdminUserPageResponse listUsers(int page, int size, long excludedUserId) {
+        Page<User> userPage = users.findAllByIdNot(
+                excludedUserId,
+                PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id")));
         Page<AdminUserResponse> responsePage = userPage.map(user ->
                 AdminUserResponse.from(user, bans.existsByUser_Id(user.getId())));
 

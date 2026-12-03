@@ -19,15 +19,6 @@ type AdminUserPage = {
   totalPages: number;
 };
 
-const mockUsers: AdminUser[] = [
-  { id: 101, displayName: 'Alex Johnson', role: 'ADMIN', banned: false },
-  { id: 102, displayName: 'Sam Rivera', role: 'USER', banned: false },
-  { id: 103, displayName: 'Taylor Kim', role: 'USER', banned: true },
-  { id: 104, displayName: null, role: 'USER', banned: false },
-];
-
-const useMockUsers = process.env.EXPO_PUBLIC_USE_MOCK_ADMIN_USERS === 'true';
-
 const fireflies = [
   { size: 7, top: '22%', left: '12%', delay: 0, duration: 3600 },
   { size: 11, top: '30%', right: '18%', delay: 700, duration: 4300 },
@@ -236,11 +227,7 @@ export default function AdminScreen() {
         if (active) setUsers(allUsers);
       } catch (loadError) {
         if (active) {
-          if (useMockUsers) {
-            setUsers(mockUsers);
-          } else {
-            setError(loadError instanceof Error ? loadError.message : 'Unable to load users.');
-          }
+          setError(loadError instanceof Error ? loadError.message : 'Unable to load users.');
         }
       } finally {
         if (active) setIsLoading(false);
