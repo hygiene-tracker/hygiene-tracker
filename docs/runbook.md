@@ -7,6 +7,7 @@ How to operate Hygiene Tracker in production:
 - check health
 - find logs
 - handle an unreachable database
+- manage admins
 
 For running it locally, see the [README](../README.md).
 
@@ -126,3 +127,29 @@ wakes it in a few seconds, so a short delay is normal.
    [Rotate a secret](#rotate-a-secret)).
 5. When Neon is back, restart the API (Render, **Manual Deploy**, **Restart service**) if health
    doesn't return to `UP` on its own, then check health again.
+
+## Manage admins
+
+The role is stored in the database (`users.role`) and checked on every request, so a change takes
+effect on the user's next request, even with a token issued before it.
+
+**Make the first admins:** in Render, open `hygiene-tracker`, **Environment**, set `ADMIN_EMAILS`
+to a comma-separated list of the users' sign-in emails, and **Save** (Render redeploys). On startup
+the API makes each listed user who has already signed in an admin. Someone who signs in for the first
+time later is promoted on the next deploy or restart. Removing an email doesn't demote anyone.
+
+**Grant or revoke the role** (admin only). Find the user's ID with the user list, then:
+
+```bash
+API=https://hygiene-tracker.onrender.com
+TOKEN='<your token>'   # web app: DevTools, Application, Local Storage, hygiene-tracker.auth-response, token
+curl -H "Authorization: Bearer $TOKEN" "$API/api/admin/users?size=100"
+curl -i -X PUT    -H "Authorization: Bearer $TOKEN" "$API/api/admin/users/<id>/admin-role"   # make admin
+curl -i -X DELETE -H "Authorization: Bearer $TOKEN" "$API/api/admin/users/<id>/admin-role"   # revoke
+```
+
+Both return `204`. Revoking your own role returns `409`; an unknown ID returns `404`.
+
+**Show the 403 after revoking:** with the revoked user's token (from their own browser), call
+`GET $API/api/admin/users`. It returns `403` with "You don't have permission to do that", right
+away, without signing out.
