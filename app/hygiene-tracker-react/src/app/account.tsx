@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { router } from 'expo-router';
 import {
   ActivityIndicator,
   Modal,
@@ -51,6 +52,11 @@ export default function AccountScreen() {
     }
   }
 
+  async function handleSignOut() {
+    await signOut();
+    router.replace('/login');
+  }
+
   return (
     <ThemedView style={styles.page}>
       <TopNav />
@@ -65,6 +71,14 @@ export default function AccountScreen() {
         </ThemedText>
 
         <ProfileEditor />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+          onPress={() => void handleSignOut()}
+          style={styles.logoutButton}>
+          <ThemedText style={styles.logoutText}>Sign out</ThemedText>
+        </Pressable>
 
         <View style={styles.dangerCard}>
           <ThemedText type="subtitle" style={styles.dangerTitle}>
@@ -161,6 +175,19 @@ const styles = StyleSheet.create({
   description: {
     color: '#5B7083',
     lineHeight: 23,
+  },
+  logoutButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: 11,
+    paddingHorizontal: 18,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#8BB4EA',
+    backgroundColor: '#EAF2FF',
+  },
+  logoutText: {
+    color: '#2563EB',
+    fontWeight: '700',
   },
   dangerCard: {
     backgroundColor: '#FFFFFF',
