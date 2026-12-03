@@ -14,20 +14,25 @@ const NEGATIVE_SCORE_COLOR = '#B42318';
  * Reloads whenever the screen comes back into focus, so the numbers update after logging a shower.
  * Shows a loading state, a retryable error state, and a prompt instead of numbers for users with no showers.
  */
-export function StatsPanel() {
+export function StatsPanel({ refreshKey }: { refreshKey: number }) {
   const [result, setResult] = useState<StatsResult | null>(null);
 
   /** Loads the stats; the returned function stops a slow response from updating a left screen. */
   const load = useCallback(() => {
     let active = true;
+    const currentRefreshKey = refreshKey;
+
     setResult(null);
     fetchMyStats().then((next) => {
-      if (active) setResult(next);
+      if (active && currentRefreshKey === refreshKey) {
+        setResult(next);
+      }
     });
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   useFocusEffect(load);
 
