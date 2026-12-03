@@ -413,6 +413,25 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /api/admin/users/{id}/admin-role:
+    put:
+      tags: [Admin]
+      operationId: grantAdminRole
+      summary: Make a user an admin (admin only)
+      description: |
+        Sets the user's role to `ADMIN`; they can use admin endpoints on their next request.
+        Granting it to someone who is already an admin changes nothing and returns `204`.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: The user's role is `ADMIN`
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
     delete:
       tags: [Admin]
       operationId: revokeAdminRole

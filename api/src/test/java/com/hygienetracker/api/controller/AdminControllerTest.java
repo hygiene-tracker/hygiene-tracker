@@ -11,7 +11,7 @@ import java.util.Optional;
 
 import com.hygienetracker.api.config.JwtConfig;
 import com.hygienetracker.api.config.SecurityConfig;
-import com.hygienetracker.api.dto.AdminUserPageResponse;
+import com.hygienetracker.api.dto.AdminUserPage;
 import com.hygienetracker.api.entity.User;
 import com.hygienetracker.api.repository.UserRepository;
 import com.hygienetracker.api.service.AdminService;
@@ -50,8 +50,8 @@ class AdminControllerTest {
         when(admin.getRole()).thenReturn("ADMIN");
         when(userRepository.existsById(1L)).thenReturn(true);
         when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
-        when(adminService.listUsers(0, 20, 1L))
-                .thenReturn(new AdminUserPageResponse(List.of(), 0, 20, 0, 0));
+        when(adminService.listUsers(0, 20, null))
+                .thenReturn(new AdminUserPage(List.of(), 0, 20, 0, 0));
 
         mockMvc.perform(get("/api/admin/users")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + createToken("1", "ADMIN")))
