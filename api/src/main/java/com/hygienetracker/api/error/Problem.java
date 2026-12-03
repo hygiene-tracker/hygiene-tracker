@@ -2,6 +2,7 @@ package com.hygienetracker.api.error;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.http.HttpStatus;
@@ -59,5 +60,25 @@ public record Problem(
                 UUID.randomUUID().toString(),
                 errors);
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
+    }
+
+    public static ResponseEntity<Problem> validationResponse(
+        String detail,
+        String instance,
+        List<FieldError> errors) {
+
+        Problem body = new Problem(
+            "about:blank",
+            HttpStatus.BAD_REQUEST.getReasonPhrase(),
+            HttpStatus.BAD_REQUEST.value(),
+            detail,
+            instance,
+            UUID.randomUUID().toString(),
+            errors);
+
+        return ResponseEntity
+            .badRequest()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .body(body);
     }
 }
