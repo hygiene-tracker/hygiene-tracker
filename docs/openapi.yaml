@@ -320,9 +320,8 @@ paths:
       operationId: getLeaderboard
       summary: Get the top 10 and the "Loser" (PRD-6)
       description: |
-        Ranks users by their 30-day score. Leaves out banned users, users without a display
-        name, and users with more than 10 showers in one day. The "Loser" is the lowest score
-        among users who showered in the last 7 days. Emails are never shown.
+        Returns the users available to the leaderboard. Profile and activity fields may be null
+        until a user has populated them. Emails are never shown.
       responses:
         '200':
           description: The leaderboard
@@ -833,7 +832,7 @@ components:
     LeaderboardEntry:
       type: object
       description: Public user info. Never includes the email.
-      required: [rank, userId, displayName, avatar, score]
+      required: [rank, userId, displayName, avatar, score, streak]
       properties:
         rank:
           type: integer
@@ -843,27 +842,32 @@ components:
           format: int64
         displayName:
           type: string
+          nullable: true
         avatar:
           type: string
           nullable: true
         score:
           type: integer
           description: 30-day score.
+          nullable: true
+        streak:
+          type: integer
+          nullable: true
+          description: Current consecutive-day shower streak.
     Leaderboard:
       type: object
-      required: [top, loser]
+      required: [top, losers]
       properties:
         top:
           type: array
           maxItems: 10
           items:
             $ref: '#/components/schemas/LeaderboardEntry'
-        loser:
-          description: Lowest score among users who showered in the last 7 days. Null if none.
-          type: object
-          nullable: true
-          allOf:
-            - $ref: '#/components/schemas/LeaderboardEntry'
+        losers:
+          description: Every user tied for the lowest non-null score. Empty if no loser exists.
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardEntry'
 
     # -------------------------------------------------------------- Admin
     BanRequest:
