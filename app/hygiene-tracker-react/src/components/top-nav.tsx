@@ -11,6 +11,7 @@ const tabs = [
   { label: 'Testing', href: '/explore' as const },
   { label: 'Leaderboard', href: '/leaderboard' as const },
   { label: 'Account', href: '/account' as const },
+  { label: 'Admin', href: '/admin' as const },
 ];
 
 export function TopNav() {

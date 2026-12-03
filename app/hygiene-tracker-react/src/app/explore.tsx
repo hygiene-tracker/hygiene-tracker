@@ -1,6 +1,5 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,9 +18,8 @@ import { useAuth } from '@/context/auth-context';
 import { apiFetch } from '@/services/api-client';
 
 export default function TabTwoScreen() {
-  const router = useRouter();
   const safeAreaInsets = useSafeAreaInsets();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const [connectionMessage, setConnectionMessage] = useState('Not tested yet');
   const [checkingConnection, setCheckingConnection] = useState(false);
   const emailPrefix = user?.email.slice(0, 3) ?? '---';
@@ -30,11 +28,6 @@ export default function TabTwoScreen() {
     bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
   };
   const theme = useTheme();
-
-  const handleSignOut = async () => {
-    await signOut();
-    router.replace('/login');
-  };
 
   const handleConnectionTest = async () => {
     setCheckingConnection(true);
@@ -80,13 +73,6 @@ export default function TabTwoScreen() {
         <ThemedView style={styles.titleContainer}>
           <ThemedText type="subtitle">Testing</ThemedText>
           <ThemedText type="small">Email prefix: {emailPrefix}</ThemedText>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Sign out"
-            onPress={() => void handleSignOut()}
-            style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}>
-            <ThemedText style={styles.logoutText}>Sign out</ThemedText>
-          </Pressable>
           <ThemedView type="backgroundElement" style={styles.connectionCheck}>
             <ThemedText type="smallBold">Connection check</ThemedText>
             <ThemedText type="small">Verifies React, the API, and your authenticated session.</ThemedText>
