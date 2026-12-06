@@ -74,6 +74,19 @@ public class AdminService {
         setRole(adminId, userId, USER);
     }
 
+    /** Removes a user's current ban. Unbanning an already-free user changes nothing. */
+    @Transactional
+    public void unbanUser(long adminId, long userId) {
+        Map<Long, String> roles = lockUserRoles(adminId, userId);
+        if (!ADMIN.equals(roles.get(adminId))) {
+            throw new AccessDeniedException("No longer an admin");
+        }
+        if (!roles.containsKey(userId)) {
+            throw new UserNotFoundException();
+        }
+        jdbc.update("DELETE FROM bans WHERE user_id = ?", userId);
+    }
+
     /**
      * Locks both users' rows (in ID order, so two requests can't deadlock), checks the caller is
      * still an admin, then sets the role. The lock makes two admins revoking each other at the same
@@ -81,11 +94,7 @@ public class AdminService {
      * so they can't both lose the role and leave no admin.
      */
     private void setRole(long adminId, long userId, String role) {
-        Map<Long, String> roles = new HashMap<>();
-        jdbc.query(
-                "SELECT id, role FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE",
-                (RowCallbackHandler) row -> roles.put(row.getLong("id"), row.getString("role")),
-                adminId, userId);
+        Map<Long, String> roles = lockUserRoles(adminId, userId);
 
         if (!ADMIN.equals(roles.get(adminId))) {
             throw new AccessDeniedException("No longer an admin");
@@ -94,6 +103,15 @@ public class AdminService {
             throw new UserNotFoundException();
         }
         jdbc.update("UPDATE users SET role = ? WHERE id = ?", role, userId);
+    }
+
+    private Map<Long, String> lockUserRoles(long adminId, long userId) {
+        Map<Long, String> roles = new HashMap<>();
+        jdbc.query(
+                "SELECT id, role FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE",
+                (RowCallbackHandler) row -> roles.put(row.getLong("id"), row.getString("role")),
+                adminId, userId);
+        return roles;
     }
 
     /** An admin tried to revoke their own role (409). */

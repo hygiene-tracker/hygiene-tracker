@@ -125,6 +125,37 @@ class AdminApiIntegrationTest {
     }
 
     @Test
+    void unbanRemovesTheBanAndTheUserIsListedAsFree() {
+        long admin = createUser("unban-admin@example.com", "ADMIN");
+        long banned = createUser("unban-user@example.com", "USER");
+        jdbc.update("INSERT INTO bans (user_id, admin_id) VALUES (?, ?)", banned, admin);
+
+        unban(admin, banned).statusCode(204);
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM bans WHERE user_id = ?", Integer.class, banned))
+                .isZero();
+        listUsers(admin, "?size=100&banned=false").statusCode(200)
+                .body("content.id", hasItem((int) banned))
+                .body("content.find { it.id == " + banned + " }.banned", equalTo(false));
+    }
+
+    @Test
+    void unbanningAnAlreadyFreeUserIsIdempotent() {
+        long admin = createUser("idempotent-unban-admin@example.com", "ADMIN");
+        long user = createUser("idempotent-unban-user@example.com", "USER");
+
+        unban(admin, user).statusCode(204);
+    }
+
+    @Test
+    void unknownUserIs404ForUnban() {
+        long admin = createUser("unban-missing-admin@example.com", "ADMIN");
+
+        unban(admin, Long.MAX_VALUE).statusCode(404).contentType(PROBLEM_JSON)
+                .body("detail", equalTo("User not found"));
+    }
+
+    @Test
     void pageSizeOutsideOneToOneHundredIs400() {
         long admin = createUser("paging-admin@example.com", "ADMIN");
 
@@ -239,6 +270,12 @@ class AdminApiIntegrationTest {
     private ValidatableResponse revoke(long callerId, long userId) {
         return given().auth().oauth2(tokenFor(callerId))
                 .when().delete("/api/admin/users/" + userId + "/admin-role")
+                .then();
+    }
+
+    private ValidatableResponse unban(long callerId, long userId) {
+        return given().auth().oauth2(tokenFor(callerId))
+                .when().delete("/api/admin/users/" + userId + "/ban")
                 .then();
     }
 

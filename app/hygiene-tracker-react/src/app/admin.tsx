@@ -214,10 +214,22 @@ export default function AdminScreen() {
     }
   };
 
-  const toggleBanned = (userId: number) => {
-    setUsers((currentUsers) => currentUsers.map((user) => (
-      user.id === userId ? { ...user, banned: !user.banned } : user
-    )));
+  const unbanUser = async (user: AdminUser) => {
+    if (!user.banned) return;
+
+    setActionError(null);
+    try {
+      const response = await apiFetch(`/api/admin/users/${user.id}/ban`, { method: 'DELETE' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || `Unable to unban user (${response.status})`);
+      }
+      setUsers((currentUsers) => currentUsers.map((currentUser) => (
+        currentUser.id === user.id ? { ...currentUser, banned: false } : currentUser
+      )));
+    } catch (unbanError) {
+      setActionError(unbanError instanceof Error ? unbanError.message : 'Unable to unban the user.');
+    }
   };
 
   const deleteUserLocally = (userId: number) => {
@@ -321,8 +333,9 @@ export default function AdminScreen() {
                             enabled={user.banned}
                             onColor="#22D3EE"
                             offColor="#EF4444"
-                            label="Ban or unban"
-                            onToggle={() => toggleBanned(user.id)}
+                            label="Unban user"
+                            onToggle={() => void unbanUser(user)}
+                            disabled={!user.banned}
                           />
                         </View>
                         <Pressable

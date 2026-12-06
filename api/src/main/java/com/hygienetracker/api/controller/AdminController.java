@@ -64,6 +64,13 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    /** {@code DELETE /api/admin/users/{id}/ban}: removes the user's current ban (204). */
+    @DeleteMapping("/{id}/ban")
+    public ResponseEntity<Void> unbanUser(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        adminService.unbanUser(userId(jwt), id);
+        return ResponseEntity.noContent().build();
+    }
+
     @ExceptionHandler(OwnRoleException.class)
     ResponseEntity<Problem> ownRole(OwnRoleException exception, HttpServletRequest request) {
         return Problem.response(HttpStatus.CONFLICT, exception.getMessage(), request.getRequestURI());
