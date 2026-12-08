@@ -65,7 +65,7 @@ public class LeaderboardService {
         return new LeaderboardResponse(rankedWithRanks.stream().limit(10).toList(), losers);
     }
 
-    /** Returns all users for callers that need the unbounded list. */
+    /** Returns every user who isn't banned, for callers that need the unbounded list. */
     public List<LeaderboardEntry> entries() {
         List<User> allUsers = users.findAllNotBanned();
         return IntStream.range(0, allUsers.size())
