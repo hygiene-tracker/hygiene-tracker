@@ -187,6 +187,7 @@ export default function AdminScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
   const [updatingRoleId, setUpdatingRoleId] = useState<number | null>(null);
+  const [banningId, setBanningId] = useState<number | null>(null);
 
   const toggleRole = async (user: AdminUser) => {
     setUpdatingRoleId(user.id);
@@ -214,21 +215,32 @@ export default function AdminScreen() {
     }
   };
 
-  const unbanUser = async (user: AdminUser) => {
-    if (!user.banned) return;
-
+  /** Bans or unbans the user through the corresponding moderation endpoint. */
+  const toggleBanned = async (user: AdminUser) => {
     setActionError(null);
+    setBanningId(user.id);
     try {
-      const response = await apiFetch(`/api/admin/users/${user.id}/ban`, { method: 'DELETE' });
+      const response = await apiFetch(`/api/admin/users/${user.id}/ban`, {
+        method: user.banned ? 'DELETE' : 'PUT',
+      });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail || `Unable to unban user (${response.status})`);
+        throw new Error(body.detail || `Unable to ${user.banned ? 'unban' : 'ban'} user (${response.status})`);
       }
       setUsers((currentUsers) => currentUsers.map((currentUser) => (
-        currentUser.id === user.id ? { ...currentUser, banned: false } : currentUser
+        currentUser.id === user.id
+          ? {
+              ...currentUser,
+              banned: !user.banned,
+              // Banning an admin demotes them immediately; unbanning does not restore the role.
+              role: user.banned ? currentUser.role : 'USER',
+            }
+          : currentUser
       )));
-    } catch (unbanError) {
-      setActionError(unbanError instanceof Error ? unbanError.message : 'Unable to unban the user.');
+    } catch (moderationError) {
+      setActionError(moderationError instanceof Error ? moderationError.message : 'Unable to update the ban status.');
+    } finally {
+      setBanningId(null);
     }
   };
 
@@ -333,9 +345,9 @@ export default function AdminScreen() {
                             enabled={user.banned}
                             onColor="#22D3EE"
                             offColor="#EF4444"
-                            label="Unban user"
-                            onToggle={() => void unbanUser(user)}
-                            disabled={!user.banned}
+                            label="Ban or unban"
+                            onToggle={() => void toggleBanned(user)}
+                            disabled={banningId === user.id}
                           />
                         </View>
                         <Pressable
