@@ -54,7 +54,7 @@ public class AdminService {
         return new AdminUserPage(content, page, size, totalElements, totalPages);
     }
 
-    /** Makes the user an admin. Doing it twice changes nothing. */
+    /** Makes an unbanned user an admin. Doing it twice changes nothing. */
     @Transactional
     public void grantAdmin(long adminId, long userId) {
         setRole(adminId, userId, ADMIN);
@@ -74,6 +74,13 @@ public class AdminService {
         setRole(adminId, userId, USER);
     }
 
+    /** Removes a user's current ban. Unbanning an already-free user changes nothing. */
+    @Transactional
+    public void unbanUser(long adminId, long userId) {
+        lockAndCheck(adminId, userId);
+        jdbc.update("DELETE FROM bans WHERE user_id = ?", userId);
+    }
+
     /**
      * Bans the user, which hides them from the leaderboard. Their account and showers are kept.
      * Banning a banned user changes nothing.
@@ -90,11 +97,22 @@ public class AdminService {
         jdbc.update(
                 "INSERT INTO bans (user_id, admin_id, reason) VALUES (?, ?, ?) ON CONFLICT (user_id) DO NOTHING",
                 userId, adminId, reason);
+        // A ban always removes admin access. Unbanning intentionally does not restore it.
+        jdbc.update("UPDATE users SET role = ? WHERE id = ?", USER, userId);
     }
 
     private void setRole(long adminId, long userId, String role) {
         lockAndCheck(adminId, userId);
+        if (ADMIN.equals(role) && isBanned(userId)) {
+            throw new BannedUserException();
+        }
         jdbc.update("UPDATE users SET role = ? WHERE id = ?", role, userId);
+    }
+
+    private boolean isBanned(long userId) {
+        Boolean banned = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM bans WHERE user_id = ?)", Boolean.class, userId);
+        return Boolean.TRUE.equals(banned);
     }
 
     /**
@@ -129,6 +147,13 @@ public class AdminService {
     public static class OwnBanException extends RuntimeException {
         public OwnBanException() {
             super("You can't ban yourself");
+        }
+    }
+
+    /** An admin tried to grant admin access to a banned user (409). */
+    public static class BannedUserException extends RuntimeException {
+        public BannedUserException() {
+            super("A banned user can't be an admin");
         }
     }
 

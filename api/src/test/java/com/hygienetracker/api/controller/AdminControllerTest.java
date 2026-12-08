@@ -2,6 +2,7 @@ package com.hygienetracker.api.controller;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -65,6 +66,20 @@ class AdminControllerTest {
         mockMvc.perform(get("/api/admin/users")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + createToken("2", "USER")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminCanUnbanAUser() throws Exception {
+        User admin = mock(User.class);
+        when(admin.getRole()).thenReturn("ADMIN");
+        when(userRepository.existsById(1L)).thenReturn(true);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+
+        mockMvc.perform(delete("/api/admin/users/2/ban")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + createToken("1", "ADMIN")))
+                .andExpect(status().isNoContent());
+
+        org.mockito.Mockito.verify(adminService).unbanUser(1L, 2L);
     }
 
     @Test

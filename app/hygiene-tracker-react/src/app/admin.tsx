@@ -215,27 +215,30 @@ export default function AdminScreen() {
     }
   };
 
-  /** Bans the user with PUT /api/admin/users/{id}/ban (#135). Unbanning is #136. */
+  /** Bans or unbans the user through the corresponding moderation endpoint. */
   const toggleBanned = async (user: AdminUser) => {
     setActionError(null);
-    if (user.banned) {
-      setActionError('Unbanning is not available yet.');
-      return;
-    }
-
     setBanningId(user.id);
     try {
-      const response = await apiFetch(`/api/admin/users/${user.id}/ban`, { method: 'PUT' });
+      const response = await apiFetch(`/api/admin/users/${user.id}/ban`, {
+        method: user.banned ? 'DELETE' : 'PUT',
+      });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail || `Unable to ban the user (${response.status})`);
+        throw new Error(body.detail || `Unable to ${user.banned ? 'unban' : 'ban'} user (${response.status})`);
       }
-
       setUsers((currentUsers) => currentUsers.map((currentUser) => (
-        currentUser.id === user.id ? { ...currentUser, banned: true } : currentUser
+        currentUser.id === user.id
+          ? {
+              ...currentUser,
+              banned: !user.banned,
+              // Banning an admin demotes them immediately; unbanning does not restore the role.
+              role: user.banned ? currentUser.role : 'USER',
+            }
+          : currentUser
       )));
-    } catch (banError) {
-      setActionError(banError instanceof Error ? banError.message : 'Unable to ban the user.');
+    } catch (moderationError) {
+      setActionError(moderationError instanceof Error ? moderationError.message : 'Unable to update the ban status.');
     } finally {
       setBanningId(null);
     }

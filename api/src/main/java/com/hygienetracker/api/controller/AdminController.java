@@ -6,6 +6,7 @@ import com.hygienetracker.api.dto.AdminUserPage;
 import com.hygienetracker.api.dto.BanRequest;
 import com.hygienetracker.api.error.Problem;
 import com.hygienetracker.api.service.AdminService;
+import com.hygienetracker.api.service.AdminService.BannedUserException;
 import com.hygienetracker.api.service.AdminService.OwnBanException;
 import com.hygienetracker.api.service.AdminService.OwnRoleException;
 import com.hygienetracker.api.service.AdminService.UserNotFoundException;
@@ -71,6 +72,13 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    /** {@code DELETE /api/admin/users/{id}/ban}: removes the user's current ban (204). */
+    @DeleteMapping("/{id}/ban")
+    public ResponseEntity<Void> unbanUser(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        adminService.unbanUser(userId(jwt), id);
+        return ResponseEntity.noContent().build();
+    }
+
     /**
      * {@code PUT /api/admin/users/{id}/ban}: bans the user, hiding them from the leaderboard (204).
      * The body and its {@code reason} are optional; a blank reason is stored as none.
@@ -100,6 +108,11 @@ public class AdminController {
 
     @ExceptionHandler(OwnBanException.class)
     ResponseEntity<Problem> ownBan(OwnBanException exception, HttpServletRequest request) {
+        return Problem.response(HttpStatus.CONFLICT, exception.getMessage(), request.getRequestURI());
+    }
+
+    @ExceptionHandler(BannedUserException.class)
+    ResponseEntity<Problem> bannedUser(BannedUserException exception, HttpServletRequest request) {
         return Problem.response(HttpStatus.CONFLICT, exception.getMessage(), request.getRequestURI());
     }
 

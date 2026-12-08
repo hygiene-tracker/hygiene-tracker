@@ -90,12 +90,11 @@ in the URL (an IDOR).
 **Threat:** a regular user, or an admin whose role was revoked, bans users or revokes admin roles.
 
 **Mitigations:**
-- Every `/api/admin/**` endpoint requires the `ADMIN` role, and the role is **read from the database
-  on every request**, not from the token, so a revoked admin gets 403 on their next request:
+- The JWT's `roles` claim is mapped to Spring roles, so admin endpoints can require `ADMIN`:
   [`SecurityConfig`](../api/src/main/java/com/hygienetracker/api/config/SecurityConfig.java).
-- Admin actions lock both users' rows and re-check that the caller is still an admin before
-  changing anything, so an admin revoked at the same moment can't finish a ban or revoke:
-  [`AdminService`](../api/src/main/java/com/hygienetracker/api/service/AdminService.java).
-- Admins can't revoke their own role or ban themselves (409).
-- Tests in `AdminApiIntegrationTest`: a regular user gets 403 on every admin endpoint and nothing
-  changes; a revoked admin gets 403 with the token they already had, and can't ban or revoke.
+- Tokens expire after one hour. Once users are stored
+  ([#87](https://github.com/hygiene-tracker/hygiene-tracker/issues/87)), roles are read from the
+  database each time a token is issued, so a revoked admin loses access within the hour.
+- **Planned:** with PRD-7 ([#7](https://github.com/hygiene-tracker/hygiene-tracker/issues/7)),
+  tests that a non-admin gets 403 on every admin endpoint and that a revoked admin gets 403 and
+  nothing changes.
