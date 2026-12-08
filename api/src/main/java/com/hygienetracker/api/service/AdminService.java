@@ -13,8 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Admin actions on other users (PRD-7, #138): list users for moderation and grant or revoke the
- * admin role. Callers are already checked as admins by {@code SecurityConfig}.
+ * Admin actions on other users (PRD-7): list users for moderation, grant or revoke the admin role
+ * (#138) and ban users (#135). Callers are already checked as admins by {@code SecurityConfig}.
  */
 @Service
 public class AdminService {
@@ -75,12 +75,35 @@ public class AdminService {
     }
 
     /**
-     * Locks both users' rows (in ID order, so two requests can't deadlock), checks the caller is
-     * still an admin, then sets the role. The lock makes two admins revoking each other at the same
-     * moment run one after the other: the second one finds it is no longer an admin and gets 403,
-     * so they can't both lose the role and leave no admin.
+     * Bans the user, which hides them from the leaderboard. Their account and showers are kept.
+     * Banning a banned user changes nothing.
+     *
+     * @param reason optional, already checked to be at most 200 characters
+     * @throws OwnBanException if an admin tries to ban themselves
      */
+    @Transactional
+    public void ban(long adminId, long userId, String reason) {
+        if (adminId == userId) {
+            throw new OwnBanException();
+        }
+        lockAndCheck(adminId, userId);
+        jdbc.update(
+                "INSERT INTO bans (user_id, admin_id, reason) VALUES (?, ?, ?) ON CONFLICT (user_id) DO NOTHING",
+                userId, adminId, reason);
+    }
+
     private void setRole(long adminId, long userId, String role) {
+        lockAndCheck(adminId, userId);
+        jdbc.update("UPDATE users SET role = ? WHERE id = ?", role, userId);
+    }
+
+    /**
+     * Locks both users' rows (in ID order, so two requests can't deadlock) and checks the caller is
+     * still an admin and the target exists. The lock makes two admin actions on the same users run
+     * one after the other: if one revokes the other, the second finds it is no longer an admin and
+     * gets 403, so two admins revoking each other at the same moment can't leave no admin.
+     */
+    private void lockAndCheck(long adminId, long userId) {
         Map<Long, String> roles = new HashMap<>();
         jdbc.query(
                 "SELECT id, role FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE",
@@ -93,13 +116,19 @@ public class AdminService {
         if (!roles.containsKey(userId)) {
             throw new UserNotFoundException();
         }
-        jdbc.update("UPDATE users SET role = ? WHERE id = ?", role, userId);
     }
 
     /** An admin tried to revoke their own role (409). */
     public static class OwnRoleException extends RuntimeException {
         public OwnRoleException() {
             super("You can't revoke your own admin role");
+        }
+    }
+
+    /** An admin tried to ban themselves (409). */
+    public static class OwnBanException extends RuntimeException {
+        public OwnBanException() {
+            super("You can't ban yourself");
         }
     }
 

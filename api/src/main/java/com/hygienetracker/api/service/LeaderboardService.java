@@ -10,7 +10,7 @@ import com.hygienetracker.api.entity.User;
 import com.hygienetracker.api.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
-/** Retrieves the lowest-scoring active user for the monthly leaderboard. */
+/** The monthly leaderboard. Banned users are left out (PRD-7) until they are unbanned. */
 @Service
 public class LeaderboardService {
 
@@ -28,14 +28,14 @@ public class LeaderboardService {
      * @throws IllegalStateException when there are no users to rank yet
      */
     public User loserOfMonth() {
-        return users.findAll().stream()
+        return users.findAllNotBanned().stream()
                 .min(Comparator.comparingInt(user -> statsService.statsFor(user.getId()).score()))
                 .orElseThrow(() -> new IllegalStateException("Cannot retrieve loser of the month: no users available"));
     }
 
     /** Returns the highest-scoring ten users, plus every user tied for the lowest score. */
     public LeaderboardResponse leaderboard() {
-        List<LeaderboardEntry> ranked = users.findAll().stream()
+        List<LeaderboardEntry> ranked = users.findAllNotBanned().stream()
                 .map(this::entryWithoutRank)
                 .sorted(Comparator
                         .comparing(LeaderboardEntry::score, Comparator.nullsLast(Comparator.reverseOrder()))
@@ -65,9 +65,9 @@ public class LeaderboardService {
         return new LeaderboardResponse(rankedWithRanks.stream().limit(10).toList(), losers);
     }
 
-    /** Returns all users for callers that need the unbounded list. */
+    /** Returns every user who isn't banned, for callers that need the unbounded list. */
     public List<LeaderboardEntry> entries() {
-        List<User> allUsers = users.findAll();
+        List<User> allUsers = users.findAllNotBanned();
         return IntStream.range(0, allUsers.size())
                 .mapToObj(index -> entry(allUsers.get(index), index + 1))
                 .toList();

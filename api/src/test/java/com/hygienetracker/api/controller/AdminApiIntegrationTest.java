@@ -23,7 +23,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
 /**
- * The admin endpoints end to end over HTTP (#138, PRD-7): the real security filter chain, the
+ * The admin endpoints end to end over HTTP (#138 and #135, PRD-7): the real security filter chain, the
  * controller, and a Testcontainers PostgreSQL. Every token here is issued with the {@code USER}
  * role, so a test passing as an admin proves the role comes from the database, not the token.
  */
@@ -75,8 +75,10 @@ class AdminApiIntegrationTest {
                 .body("requestId", notNullValue());
         grant(user, other).statusCode(403);
         revoke(user, other).statusCode(403);
+        ban(user, other).statusCode(403);
 
         assertThat(roleOf(other)).isEqualTo("USER");
+        assertThat(isBanned(other)).isFalse();
     }
 
     @Test
@@ -216,6 +218,98 @@ class AdminApiIntegrationTest {
 
         grant(admin, missing).statusCode(404).contentType(PROBLEM_JSON).body("detail", equalTo("User not found"));
         revoke(admin, missing).statusCode(404).contentType(PROBLEM_JSON);
+        ban(admin, missing).statusCode(404).contentType(PROBLEM_JSON);
+    }
+
+    // ---------------------------------------------------------------- Ban (#135)
+
+    @Test
+    void bannedUserLeavesTheLeaderboardButKeepsTheirAccountAndShowers() {
+        long admin = createUser("ban-admin@example.com", "ADMIN");
+        long banned = createUser("ban-target@example.com", "USER");
+        // Two showers a day for the last 29 days: the highest score possible, so they're in the top 10.
+        jdbc.update("""
+                INSERT INTO activity_logs (user_id, type_id, local_date, minutes)
+                SELECT ?, t.id, current_date - d, 10
+                FROM activity_types t, generate_series(1, 29) d, generate_series(1, 2) twice
+                WHERE t.name = 'SHOWER'""", banned);
+        int showersBefore = showerCount(banned);
+        String bannedToken = tokenFor(banned);
+        int scoreBefore = given().auth().oauth2(bannedToken).when().get("/api/me/stats")
+                .then().statusCode(200).extract().path("score");
+        leaderboard(admin).body("top.userId", hasItem((int) banned));
+
+        ban(admin, banned).statusCode(204);
+
+        leaderboard(admin)
+                .body("top.userId", not(hasItem((int) banned)))
+                .body("losers.userId", not(hasItem((int) banned)));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id = ?", Integer.class, banned)).isEqualTo(1);
+        assertThat(showerCount(banned)).isEqualTo(showersBefore);
+        given().auth().oauth2(bannedToken).when().get("/api/me/stats")
+                .then().statusCode(200).body("score", equalTo(scoreBefore));
+    }
+
+    @Test
+    void banStoresWhoBannedAndTheTrimmedReason() {
+        long admin = createUser("reason-admin@example.com", "ADMIN");
+        long banned = createUser("reason-target@example.com", "USER");
+
+        ban(admin, banned, "{\"reason\": \"  spam  \"}").statusCode(204);
+
+        assertThat(jdbc.queryForObject("SELECT admin_id FROM bans WHERE user_id = ?", Long.class, banned))
+                .isEqualTo(admin);
+        assertThat(jdbc.queryForObject("SELECT reason FROM bans WHERE user_id = ?", String.class, banned))
+                .isEqualTo("spam");
+    }
+
+    @Test
+    void banningTwiceChangesNothing() {
+        long admin = createUser("twice-admin@example.com", "ADMIN");
+        long banned = createUser("twice-target@example.com", "USER");
+
+        ban(admin, banned).statusCode(204);
+        ban(admin, banned, "{\"reason\": \"again\"}").statusCode(204);
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM bans WHERE user_id = ?", Integer.class, banned))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT reason FROM bans WHERE user_id = ?", String.class, banned)).isNull();
+    }
+
+    @Test
+    void reasonOver200CharactersIs400AndNobodyIsBanned() {
+        long admin = createUser("long-admin@example.com", "ADMIN");
+        long user = createUser("long-target@example.com", "USER");
+
+        ban(admin, user, "{\"reason\": \"" + "x".repeat(201) + "\"}").statusCode(400)
+                .contentType(PROBLEM_JSON)
+                .body("errors.field", hasItem("reason"));
+        ban(admin, user, "{not json").statusCode(400).contentType(PROBLEM_JSON);
+
+        assertThat(isBanned(user)).isFalse();
+    }
+
+    @Test
+    void adminCannotBanThemselves() {
+        long admin = createUser("self-ban@example.com", "ADMIN");
+
+        ban(admin, admin).statusCode(409)
+                .contentType(PROBLEM_JSON)
+                .body("detail", equalTo("You can't ban yourself"));
+
+        assertThat(isBanned(admin)).isFalse();
+    }
+
+    @Test
+    void revokedAdminCannotBan() {
+        long admin = createUser("ban-revoker@example.com", "ADMIN");
+        long revoked = createUser("ban-revoked@example.com", "ADMIN");
+        long user = createUser("ban-bystander@example.com", "USER");
+
+        revoke(admin, revoked).statusCode(204);
+        ban(revoked, user).statusCode(403);
+
+        assertThat(isBanned(user)).isFalse();
     }
 
     // ---------------------------------------------------------------- Helpers
@@ -228,6 +322,32 @@ class AdminApiIntegrationTest {
         return given().auth().oauth2(tokenFor(callerId))
                 .when().get("/api/admin/users" + query)
                 .then();
+    }
+
+    private ValidatableResponse ban(long callerId, long userId) {
+        return given().auth().oauth2(tokenFor(callerId))
+                .when().put("/api/admin/users/" + userId + "/ban")
+                .then();
+    }
+
+    private ValidatableResponse ban(long callerId, long userId, String json) {
+        return given().auth().oauth2(tokenFor(callerId)).contentType("application/json").body(json)
+                .when().put("/api/admin/users/" + userId + "/ban")
+                .then();
+    }
+
+    private ValidatableResponse leaderboard(long callerId) {
+        return given().auth().oauth2(tokenFor(callerId))
+                .when().get("/api/leaderboard")
+                .then().statusCode(200);
+    }
+
+    private boolean isBanned(long userId) {
+        return jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM bans WHERE user_id = ?)", Boolean.class, userId);
+    }
+
+    private int showerCount(long userId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM activity_logs WHERE user_id = ?", Integer.class, userId);
     }
 
     private ValidatableResponse grant(long callerId, long userId) {

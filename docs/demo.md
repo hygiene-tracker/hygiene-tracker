@@ -77,9 +77,12 @@ in their own browser.
 - **Do:** as admin A, flip your own **Admin / User** switch.
 - **See:** "You can't revoke your own admin role".
 - Afterward, admin A makes B an admin again.
+- **Do:** as admin A, press ⚙ on the demo user's row and flip **Ban / Unban**.
+- **See:** Banned changes to Yes. Open **Leaderboard**: the demo user is gone. Their account and
+  showers are kept; banning only hides them.
 
-The **Ban / Unban** and **Delete account** controls on the Admin page are not connected to the API
-yet ([#135], [#136]); they change only the screen. Don't use them in the demo.
+Unbanning ([#136]) and the Admin page's **Delete account** button are not connected to the API yet;
+don't use them in the demo.
 
 ### 8. Delete the account (PRD-3)
 
@@ -162,5 +165,4 @@ Don't break the production database live. Walk through
 - **What to do:** the runbook's 5 steps (health, Render logs, Neon status, the password, restart).
 
 [#4]: https://github.com/hygiene-tracker/hygiene-tracker/issues/4
-[#135]: https://github.com/hygiene-tracker/hygiene-tracker/issues/135
 [#136]: https://github.com/hygiene-tracker/hygiene-tracker/issues/136
