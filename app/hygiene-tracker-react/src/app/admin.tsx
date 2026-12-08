@@ -187,6 +187,7 @@ export default function AdminScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
   const [updatingRoleId, setUpdatingRoleId] = useState<number | null>(null);
+  const [banningId, setBanningId] = useState<number | null>(null);
 
   const toggleRole = async (user: AdminUser) => {
     setUpdatingRoleId(user.id);
@@ -214,10 +215,30 @@ export default function AdminScreen() {
     }
   };
 
-  const toggleBanned = (userId: number) => {
-    setUsers((currentUsers) => currentUsers.map((user) => (
-      user.id === userId ? { ...user, banned: !user.banned } : user
-    )));
+  /** Bans the user with PUT /api/admin/users/{id}/ban (#135). Unbanning is #136. */
+  const toggleBanned = async (user: AdminUser) => {
+    setActionError(null);
+    if (user.banned) {
+      setActionError('Unbanning is not available yet.');
+      return;
+    }
+
+    setBanningId(user.id);
+    try {
+      const response = await apiFetch(`/api/admin/users/${user.id}/ban`, { method: 'PUT' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || `Unable to ban the user (${response.status})`);
+      }
+
+      setUsers((currentUsers) => currentUsers.map((currentUser) => (
+        currentUser.id === user.id ? { ...currentUser, banned: true } : currentUser
+      )));
+    } catch (banError) {
+      setActionError(banError instanceof Error ? banError.message : 'Unable to ban the user.');
+    } finally {
+      setBanningId(null);
+    }
   };
 
   const deleteUserLocally = (userId: number) => {
@@ -322,7 +343,8 @@ export default function AdminScreen() {
                             onColor="#22D3EE"
                             offColor="#EF4444"
                             label="Ban or unban"
-                            onToggle={() => toggleBanned(user.id)}
+                            onToggle={() => void toggleBanned(user)}
+                            disabled={banningId === user.id}
                           />
                         </View>
                         <Pressable

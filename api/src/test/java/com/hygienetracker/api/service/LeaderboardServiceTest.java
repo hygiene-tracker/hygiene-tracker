@@ -32,7 +32,7 @@ class LeaderboardServiceTest {
 
     @Test
     void loserOfMonthThrowsExpectedExceptionWhenNoUsersAreAvailable() {
-        given(users.findAll()).willReturn(List.of());
+        given(users.findAllNotBanned()).willReturn(List.of());
 
         assertThatThrownBy(() -> leaderboardService.loserOfMonth())
                 .isInstanceOf(IllegalStateException.class)
@@ -43,7 +43,7 @@ class LeaderboardServiceTest {
     void loserOfMonthOnlyRanksUsersReturnedByRepository() {
         User remainingUser = mock(User.class);
 
-        given(users.findAll()).willReturn(List.of(remainingUser));
+        given(users.findAllNotBanned()).willReturn(List.of(remainingUser));
 
         User result = leaderboardService.loserOfMonth();
 
@@ -53,7 +53,7 @@ class LeaderboardServiceTest {
     @Test
     void leaderboardReturnsTheTenHighestScores() {
         List<User> allUsers = LongStream.rangeClosed(1, 11).mapToObj(LeaderboardServiceTest::user).toList();
-        given(users.findAll()).willReturn(allUsers);
+        given(users.findAllNotBanned()).willReturn(allUsers);
         allUsers.forEach(user -> {
             long id = user.getId();
             given(statsService.statsFor(id)).willReturn(stats((int) id, (int) id * 10));
@@ -70,7 +70,7 @@ class LeaderboardServiceTest {
     @Test
     void loserCanBeOutsideTheTopTen() {
         List<User> allUsers = LongStream.rangeClosed(1, 11).mapToObj(LeaderboardServiceTest::user).toList();
-        given(users.findAll()).willReturn(allUsers);
+        given(users.findAllNotBanned()).willReturn(allUsers);
         allUsers.forEach(user -> {
             long id = user.getId();
             given(statsService.statsFor(id)).willReturn(stats(1, id == 11 ? -20 : 100));
@@ -88,7 +88,7 @@ class LeaderboardServiceTest {
         User first = user(1);
         User second = user(2);
         User third = user(3);
-        given(users.findAll()).willReturn(List.of(first, second, third));
+        given(users.findAllNotBanned()).willReturn(List.of(first, second, third));
         given(statsService.statsFor(1L)).willReturn(stats(2, -5));
         given(statsService.statsFor(2L)).willReturn(stats(3, 12));
         given(statsService.statsFor(3L)).willReturn(stats(1, -5));
@@ -102,7 +102,7 @@ class LeaderboardServiceTest {
     void leaderboardKeepsUsersWithNoActivityButDoesNotMakeThemLosers() {
         User active = user(1);
         User inactive = user(2);
-        given(users.findAll()).willReturn(List.of(active, inactive));
+        given(users.findAllNotBanned()).willReturn(List.of(active, inactive));
         given(statsService.statsFor(1L)).willReturn(stats(4, 8));
         given(statsService.statsFor(2L)).willReturn(new Stats(0, 0, null, 0));
 
@@ -117,7 +117,7 @@ class LeaderboardServiceTest {
     @Test
     void singleUserHasNoLoser() {
         User onlyUser = user(1);
-        given(users.findAll()).willReturn(List.of(onlyUser));
+        given(users.findAllNotBanned()).willReturn(List.of(onlyUser));
         given(statsService.statsFor(1L)).willReturn(stats(1, 10));
 
         assertThat(leaderboardService.leaderboard().losers()).isEmpty();
