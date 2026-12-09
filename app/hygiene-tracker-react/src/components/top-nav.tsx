@@ -1,5 +1,5 @@
 import { Link, usePathname, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, type PressableProps } from 'react-native';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,10 +27,6 @@ export function TopNav() {
   const visibleTabs = tabs.filter(
     (tab) => (tab.href !== '/admin' && tab.href !== '/explore') || user?.role === 'ADMIN'
   );
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname, isMobile]);
 
   const renderTab = (tab: (typeof tabs)[number]) => {
     const isActive = tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href);
