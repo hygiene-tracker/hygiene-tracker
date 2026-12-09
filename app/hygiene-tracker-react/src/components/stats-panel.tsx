@@ -67,8 +67,8 @@ export function StatsPanel({ refreshKey }: { refreshKey: number }) {
   if (cards === null) {
     return (
       <ThemedView type="backgroundElement" style={styles.emptyCard}>
-        <ThemedText type="smallBold">No showers logged yet</ThemedText>
-        <ThemedText themeColor="textSecondary">
+        <ThemedText type="smallBold" style={styles.cardHeading}>No showers logged yet</ThemedText>
+        <ThemedText style={styles.cardLabel}>
           Log your first shower to start a streak and earn points.
         </ThemedText>
       </ThemedView>
@@ -92,7 +92,7 @@ export function StatsPanel({ refreshKey }: { refreshKey: number }) {
 function StatCard({ label, value, valueColor }: { label: string; value: string; valueColor?: string }) {
   return (
     <ThemedView type="backgroundElement" style={styles.card} accessible accessibilityLabel={`${label}: ${value}`}>
-      <ThemedText type="small" themeColor="textSecondary">
+      <ThemedText type="small" style={styles.cardLabel}>
         {label}
       </ThemedText>
       <ThemedText style={[styles.value, valueColor ? { color: valueColor } : undefined]}>
@@ -128,6 +128,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     padding: Spacing.four,
     borderRadius: Spacing.three,
+    backgroundColor: '#DDF7F3',
   },
   grid: {
     flexDirection: 'row',
@@ -138,6 +139,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 28,
     fontWeight: '700',
+    color: '#07505C',
+  },
+  cardHeading: {
+    color: '#07505C',
+  },
+  cardLabel: {
+    color: '#17616C',
   },
   card: {
     flexBasis: '40%',
@@ -145,5 +153,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     padding: Spacing.four,
     borderRadius: Spacing.three,
+    backgroundColor: '#D7F5F7',
   },
 });

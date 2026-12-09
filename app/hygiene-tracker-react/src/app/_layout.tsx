@@ -23,7 +23,9 @@ function AuthGate() {
     const isPublicRoute = pathname === '/login' || pathname === '/auth';
     if (!user && !isPublicRoute) router.replace('/login');
     if (user && isPublicRoute) router.replace('/');
-    if (user && user.role !== 'ADMIN' && pathname.startsWith('/admin')) router.replace('/');
+    if (user && user.role !== 'ADMIN' && (pathname.startsWith('/admin') || pathname.startsWith('/explore'))) {
+      router.replace('/');
+    }
   }, [isLoading, pathname, router, user]);
 
   return <Stack screenOptions={{ headerShown: false }} />;

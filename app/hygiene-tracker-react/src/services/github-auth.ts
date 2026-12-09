@@ -1,4 +1,5 @@
 import { makeRedirectUri } from 'expo-auth-session';
+import { Platform } from 'react-native';
 
 import type { AuthResponse } from '@/services/google-auth';
 
@@ -6,13 +7,13 @@ export type GithubAuthResponse = AuthResponse;
 
 type ProblemResponse = { detail?: string };
 
-/** Use the callback registered in GitHub, with Expo's generated callback as the fallback. */
-export const githubRedirectUri =
-  process.env.EXPO_PUBLIC_GITHUB_REDIRECT_URI?.trim() ||
-  makeRedirectUri({
-    scheme: 'hygiene-tracker',
-    path: 'auth',
-  });
+/**
+ * Native builds must use the app's custom scheme so GitHub can return to the app.
+ * Web builds use the explicitly registered HTTP callback instead.
+ */
+export const githubRedirectUri = Platform.OS === 'web'
+  ? process.env.EXPO_PUBLIC_GITHUB_REDIRECT_URI?.trim() || makeRedirectUri({ path: 'auth' })
+  : makeRedirectUri({ scheme: 'hygiene-tracker', path: 'auth' });
 
 const apiBaseUrl = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://hygiene-tracker.onrender.com').replace(
   /\/$/,

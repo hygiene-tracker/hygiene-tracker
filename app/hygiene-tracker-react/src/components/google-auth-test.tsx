@@ -88,10 +88,10 @@ export function GoogleAuthTest() {
           <ThemedText style={styles.buttonText}>Continue with Google</ThemedText>
         )}
       </Pressable>
-      <ThemedText type="small" accessibilityLiveRegion="polite">
+      <ThemedText type="small" style={styles.statusText} accessibilityLiveRegion="polite">
         {configured ? message : `Add a Google ${Platform.OS} client ID to the app environment.`}
       </ThemedText>
-      {auth?.user.email ? <ThemedText type="small">Signed-in account: {auth.user.email}</ThemedText> : null}
+      {auth?.user.email ? <ThemedText type="small" style={styles.statusText}>Signed-in account: {auth.user.email}</ThemedText> : null}
     </ThemedView>
   );
 }
@@ -100,6 +100,7 @@ const styles = StyleSheet.create({
   container: {
     gap: Spacing.two,
     alignSelf: 'stretch',
+    backgroundColor: 'transparent',
   },
   button: {
     minHeight: 48,
@@ -111,6 +112,9 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#fff',
+  },
+  statusText: {
+    color: '#D4D8DE',
   },
   disabledButton: {
     opacity: 0.55,

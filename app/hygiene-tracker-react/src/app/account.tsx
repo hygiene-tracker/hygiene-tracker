@@ -1,8 +1,10 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Modal,
   Pressable,
   ScrollView,
@@ -11,11 +13,77 @@ import {
 } from 'react-native';
 
 import { ProfileEditor } from '@/components/profile-editor';
+import { MobileFooter } from '@/components/mobile-footer';
 import { TopNav } from '@/components/top-nav';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAuth } from '@/context/auth-context';
 import { apiFetch } from '@/services/api-client';
+
+const redParticles = [
+  { size: 8, top: '22%', left: '12%', delay: 0, duration: 3600 },
+  { size: 12, top: '32%', right: '15%', delay: 700, duration: 4300 },
+  { size: 6, top: '58%', left: '72%', delay: 1200, duration: 3900 },
+  { size: 10, top: '76%', left: '24%', delay: 450, duration: 4700 },
+  { size: 6, top: '86%', right: '12%', delay: 1600, duration: 3400 },
+];
+
+function AccountDecorations() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={[styles.backgroundOrb, styles.backgroundOrbTop]} />
+      <View style={[styles.backgroundOrb, styles.backgroundOrbBottom]} />
+      <View style={styles.redFigureTop} />
+      <View style={styles.redFigureBottom} />
+      {redParticles.map((particle, index) => (
+        <AccountParticle key={index} {...particle} />
+      ))}
+    </View>
+  );
+}
+
+function AccountParticle({
+  size,
+  delay,
+  duration,
+  ...position
+}: {
+  size: number;
+  delay: number;
+  duration: number;
+  top?: string;
+  bottom?: string;
+  left?: string;
+  right?: string;
+}) {
+  const [drift] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(drift, { toValue: 1, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(drift, { toValue: 0, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ])
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [delay, drift, duration]);
+
+  const opacity = drift.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.2, 0.85, 0.3] });
+  const translateX = drift.interpolate({ inputRange: [0, 1], outputRange: [-12, 16] });
+  const translateY = drift.interpolate({ inputRange: [0, 1], outputRange: [10, -20] });
+
+  return (
+    <Animated.View
+      style={[
+        styles.redParticle,
+        position,
+        { width: size, height: size, borderRadius: size / 2, opacity, transform: [{ translateX }, { translateY }] },
+      ]}
+    />
+  );
+}
 
 export default function AccountScreen() {
   const { signOut } = useAuth();
@@ -59,9 +127,10 @@ export default function AccountScreen() {
 
   return (
     <ThemedView style={styles.page}>
+      <AccountDecorations />
       <TopNav />
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <ThemedText type="title" style={styles.heading}>
           Account
         </ThemedText>
@@ -102,6 +171,8 @@ export default function AccountScreen() {
             </ThemedText>
           </Pressable>
         </View>
+
+        <MobileFooter tone="red" />
       </ScrollView>
 
       <Modal
@@ -161,8 +232,62 @@ export default function AccountScreen() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
+    backgroundColor: '#21060B',
+  },
+  backgroundOrb: {
+    position: 'absolute',
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: '#A51F3A',
+    opacity: 0.28,
+  },
+  backgroundOrbTop: {
+    top: -150,
+    right: -90,
+  },
+  backgroundOrbBottom: {
+    bottom: -170,
+    left: -110,
+    backgroundColor: '#D13B52',
+  },
+  redFigureTop: {
+    position: 'absolute',
+    width: 440,
+    height: 120,
+    top: '34%',
+    left: -220,
+    borderWidth: 1,
+    borderColor: '#FF8FA3',
+    borderRadius: 100,
+    opacity: 0.12,
+    transform: [{ rotate: '-14deg' }],
+  },
+  redFigureBottom: {
+    position: 'absolute',
+    width: 360,
+    height: 150,
+    bottom: '12%',
+    right: -180,
+    borderWidth: 1,
+    borderColor: '#FFB0BC',
+    borderRadius: 100,
+    opacity: 0.1,
+    transform: [{ rotate: '18deg' }],
+  },
+  redParticle: {
+    position: 'absolute',
+    backgroundColor: '#FFB0BC',
+    shadowColor: '#FF6F86',
+    shadowOpacity: 0.9,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  scroll: {
+    flex: 1,
   },
   content: {
+    flexGrow: 1,
     width: '100%',
     maxWidth: 800,
     alignSelf: 'center',
@@ -170,10 +295,10 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   heading: {
-    color: '#102A43',
+    color: '#FFF1F2',
   },
   description: {
-    color: '#5B7083',
+    color: '#FFD0D7',
     lineHeight: 23,
   },
   logoutButton: {
@@ -182,26 +307,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#8BB4EA',
-    backgroundColor: '#EAF2FF',
+    borderColor: '#C13A51',
+    backgroundColor: '#5A111D',
   },
   logoutText: {
-    color: '#2563EB',
+    color: '#FFE1E6',
     fontWeight: '700',
   },
   dangerCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#501019',
     borderRadius: 16,
     padding: 24,
     gap: 14,
     borderWidth: 1,
-    borderColor: '#F1B7B7',
+    borderColor: '#C13A51',
   },
   dangerTitle: {
-    color: '#B42318',
+    color: '#FFB0BC',
   },
   deleteButton: {
-    backgroundColor: '#B42318',
+    backgroundColor: '#D13B52',
     paddingVertical: 13,
     paddingHorizontal: 20,
     borderRadius: 8,
@@ -222,13 +347,13 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 440,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#501019',
     borderRadius: 16,
     padding: 24,
     gap: 16,
   },
   modalTitle: {
-    color: '#102A43',
+    color: '#FFF4F6',
   },
   modalActions: {
     flexDirection: 'row',
@@ -240,17 +365,17 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 8,
-    backgroundColor: '#EAF2FF',
+    backgroundColor: '#781D2D',
   },
   cancelButtonText: {
-    color: '#102A43',
+    color: '#FFE1E6',
     fontWeight: '600',
   },
   confirmButton: {
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 8,
-    backgroundColor: '#B42318',
+    backgroundColor: '#D13B52',
     minWidth: 120,
     alignItems: 'center',
   },
@@ -259,7 +384,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   errorText: {
-    color: '#B42318',
+    color: '#FFB0BC',
     fontSize: 14,
   },
 });
