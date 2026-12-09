@@ -10,12 +10,12 @@ import { saveProfile } from '@/services/profile';
 import { DISPLAY_NAME_MAX_LENGTH } from '@/validation/display-name';
 
 const colors = {
-  ink: '#102A43',
-  muted: '#5B7083',
-  line: '#C8D9EF',
-  blue: '#2563EB',
+  ink: '#FFF1F2',
+  muted: '#FFD0D7',
+  line: '#A93445',
+  blue: '#FF7D91',
   success: '#147D64',
-  error: '#B42318',
+  error: '#FF9BA8',
 };
 
 /**
@@ -117,7 +117,7 @@ export function ProfileEditor() {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#501019',
     borderRadius: 16,
     padding: Spacing.four,
     gap: Spacing.two,
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginBottom: Spacing.two },
   headerText: { flex: 1, gap: Spacing.one },
   currentAvatar: { width: 64, height: 64, borderRadius: 32 },
-  noAvatar: { backgroundColor: '#EAF2FF', borderWidth: 1, borderColor: colors.line },
+  noAvatar: { backgroundColor: '#781D2D', borderWidth: 1, borderColor: colors.line },
   name: { color: colors.ink },
   muted: { color: colors.muted, fontSize: 14 },
   label: { color: colors.muted, fontSize: 13, fontWeight: '600', marginTop: Spacing.two },
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     color: colors.ink,
     fontSize: 16,
-    backgroundColor: '#FBFDFF',
+    backgroundColor: '#350810',
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three, maxWidth: 3 * 72 + 2 * Spacing.three },
   option: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: 'transparent', padding: 3 },
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   optionImage: { width: '100%', height: '100%', borderRadius: 30 },
   saveButton: {
     marginTop: Spacing.three,
-    backgroundColor: colors.blue,
+    backgroundColor: '#D13B52',
     borderRadius: 8,
     paddingVertical: 13,
     paddingHorizontal: 20,

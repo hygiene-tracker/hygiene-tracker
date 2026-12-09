@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { TopNav } from '@/components/top-nav';
 import { ThemedText } from '@/components/themed-text';
@@ -181,6 +181,8 @@ function SettingToggle({
 }
 
 export default function AdminScreen() {
+  const { width } = useWindowDimensions();
+  const isMobile = width < 600;
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -291,7 +293,10 @@ export default function AdminScreen() {
     <ThemedView style={styles.page}>
       <BackgroundDecorations />
       <TopNav />
-      <ThemedView style={styles.content}>
+      <ScrollView
+        style={styles.contentScroll}
+        contentContainerStyle={[styles.content, isMobile && styles.mobileContent]}
+        nestedScrollEnabled>
         <ThemedText type="title" style={styles.title}>Admin</ThemedText>
         <ThemedText style={styles.description}>
           Manage users and moderation settings.
@@ -302,8 +307,13 @@ export default function AdminScreen() {
         ) : error ? (
           <ThemedText style={styles.error}>{error}</ThemedText>
         ) : (
-          <ScrollView horizontal style={styles.tableScroll}>
-            <View accessible accessibilityRole="list" style={styles.table}>
+          <ScrollView
+            horizontal
+            style={styles.tableScroll}
+            contentContainerStyle={isMobile ? styles.mobileTableScrollContent : undefined}
+            showsHorizontalScrollIndicator={isMobile}
+            nestedScrollEnabled>
+            <View style={styles.table}>
               <View style={[styles.row, styles.headerRow]}>
                 <ThemedText style={[styles.cell, styles.idCell, styles.headerCell]}>ID</ThemedText>
                 <ThemedText style={[styles.cell, styles.headerCell]}>Display name</ThemedText>
@@ -315,7 +325,7 @@ export default function AdminScreen() {
                 const isExpanded = expandedUserId === user.id;
                 return (
                   <Fragment key={user.id}>
-                    <View accessible accessibilityRole="listitem" style={styles.row}>
+                    <View accessible style={styles.row}>
                       <ThemedText style={[styles.cell, styles.idCell]}>{user.id}</ThemedText>
                       <ThemedText style={styles.cell}>{user.displayName || '—'}</ThemedText>
                       <ThemedText style={styles.cell}>{user.role}</ThemedText>
@@ -373,7 +383,7 @@ export default function AdminScreen() {
             </View>
           </ScrollView>
         )}
-      </ThemedView>
+      </ScrollView>
     </ThemedView>
   );
 }
@@ -418,6 +428,13 @@ const styles = StyleSheet.create({
     paddingVertical: 48,
     backgroundColor: 'transparent',
   },
+  contentScroll: {
+    flex: 1,
+  },
+  mobileContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 28,
+  },
   title: {
     color: '#FFFFFF',
   },
@@ -435,6 +452,10 @@ const styles = StyleSheet.create({
   },
   tableScroll: {
     marginTop: 32,
+    width: '100%',
+  },
+  mobileTableScrollContent: {
+    minWidth: '100%',
   },
   table: {
     minWidth: 740,

@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { logShower, type LogShowerRequest } from '@/services/showers';
 
 type ProductKey = 'shampoo' | 'conditioner' | 'bodyWash' | 'exfoliant';
@@ -30,7 +29,6 @@ function getLocalDate(): string {
 }
 
 export function ShowerLogForm({ onLogged }: ShowerLogFormProps) {
-  const theme = useTheme();
   const [minutes, setMinutes] = useState('10');
   const [products, setProducts] = useState<Record<ProductKey, boolean>>({
     shampoo: false,
@@ -84,29 +82,29 @@ export function ShowerLogForm({ onLogged }: ShowerLogFormProps) {
 
   return (
     <ThemedView type="backgroundElement" style={styles.container}>
-      <ThemedText type="subtitle">Log a shower</ThemedText>
+      <ThemedText type="subtitle" style={styles.formText}>Log a shower</ThemedText>
 
-      <ThemedText type="smallBold">Duration (minutes)</ThemedText>
+      <ThemedText type="smallBold" style={styles.formText}>Duration (minutes)</ThemedText>
       <TextInput
         accessibilityLabel="Shower duration in minutes"
         keyboardType="number-pad"
         value={minutes}
         onChangeText={setMinutes}
         placeholder="Enter minutes"
-        placeholderTextColor={theme.textSecondary}
+        placeholderTextColor="#B6E6EA"
         maxLength={3}
         editable={!isSubmitting}
         style={[
           styles.input,
           {
-            color: theme.text,
-            backgroundColor: theme.background,
-            borderColor: theme.textSecondary,
+            color: '#F3FEFF',
+            backgroundColor: '#086578',
+            borderColor: '#64B7C2',
           },
         ]}
       />
 
-      <ThemedText type="smallBold">Products used</ThemedText>
+      <ThemedText type="smallBold" style={styles.formText}>Products used</ThemedText>
       <View style={styles.products}>
         {PRODUCTS.map((product) => (
           <Pressable
@@ -120,15 +118,15 @@ export function ShowerLogForm({ onLogged }: ShowerLogFormProps) {
               style={[
                 styles.checkbox,
                 {
-                  borderColor: theme.textSecondary,
-                  backgroundColor: products[product.key] ? '#2563EB' : theme.background,
+                  borderColor: '#4D9DA9',
+                  backgroundColor: products[product.key] ? '#1B9B8A' : '#F3FEFF',
                 },
               ]}>
               {products[product.key] && (
                 <ThemedText style={styles.checkmark}>✓</ThemedText>
               )}
             </View>
-            <ThemedText>{product.label}</ThemedText>
+            <ThemedText style={styles.formText}>{product.label}</ThemedText>
           </Pressable>
         ))}
       </View>
@@ -163,6 +161,10 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.four,
     borderRadius: Spacing.three,
+    backgroundColor: '#DDF7F3',
+  },
+  formText: {
+    color: '#07505C',
   },
   input: {
     borderWidth: 1,
@@ -170,6 +172,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     fontSize: 16,
+    backgroundColor: '#086578',
+    color: '#F3FEFF',
   },
   products: {
     gap: Spacing.two,
@@ -196,7 +200,7 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     alignItems: 'center',
-    backgroundColor: '#2563EB',
+    backgroundColor: '#1B9B8A',
     borderRadius: Spacing.two,
     padding: Spacing.three,
   },

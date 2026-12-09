@@ -1,6 +1,8 @@
 import { Link, usePathname, type Href } from 'expo-router';
-import { useState } from 'react';
-import { Animated, Pressable, StyleSheet, type PressableProps } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, type PressableProps } from 'react-native';
+import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { ThemedText } from '@/components/themed-text';
@@ -18,23 +20,59 @@ const tabs = [
 export function TopNav() {
   const pathname = usePathname();
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const isMobile = width < 600;
+  const [menuOpen, setMenuOpen] = useState(false);
   const visibleTabs = tabs.filter((tab) => tab.href !== '/admin' || user?.role === 'ADMIN');
 
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname, isMobile]);
+
+  const renderTab = (tab: (typeof tabs)[number]) => {
+    const isActive = tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href);
+    return (
+      <Link key={tab.href} href={tab.href as unknown as Href} asChild>
+        <NavButton
+          label={tab.label}
+          isActive={isActive}
+          onPress={() => {
+            if (isMobile) setMenuOpen(false);
+          }}
+        />
+      </Link>
+    );
+  };
+
   return (
-    <ThemedView style={[styles.bar, { borderBottomColor: '#C8D9EF' }]}>
-      <ThemedView style={styles.inner}>
+    <ThemedView
+      style={[styles.bar, { borderBottomColor: '#C8D9EF', paddingTop: Math.max(insets.top, Spacing.two) }]}
+    >
+      <ThemedView style={[styles.inner, isMobile && styles.mobileInner]}>
         <ThemedText type="smallBold" style={styles.brand}>Hygiene Tracker</ThemedText>
-        <ThemedView style={styles.tabs}>
-          {visibleTabs.map((tab) => {
-            const isActive = tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href);
-            return (
-              <Link key={tab.href} href={tab.href as unknown as Href} asChild>
-                <NavButton label={tab.label} isActive={isActive} />
-              </Link>
-            );
-          })}
-        </ThemedView>
+        {isMobile ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            accessibilityState={{ expanded: menuOpen }}
+            onPress={() => setMenuOpen((open) => !open)}
+            style={styles.menuButton}>
+            <ThemedText style={styles.menuButtonText}>{menuOpen ? '×' : '☰'}</ThemedText>
+          </Pressable>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.tabsScroll}
+            contentContainerStyle={styles.tabsContent}>
+            <ThemedView style={styles.tabs}>{visibleTabs.map(renderTab)}</ThemedView>
+          </ScrollView>
+        )}
       </ThemedView>
+      {isMobile && menuOpen && (
+        <ThemedView style={styles.mobileMenu}>{visibleTabs.map(renderTab)}</ThemedView>
+      )}
     </ThemedView>
   );
 }
@@ -98,9 +136,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
   },
+  mobileInner: {
+    justifyContent: 'space-between',
+  },
   brand: {
-    marginRight: 'auto',
+    flexShrink: 0,
+    marginRight: Spacing.three,
     color: '#102A43',
+  },
+  menuButton: {
+    minWidth: 44,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Spacing.two,
+    backgroundColor: '#EAF2FF',
+  },
+  menuButtonText: {
+    color: '#2563EB',
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  mobileMenu: {
+    width: '100%',
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.three,
+    gap: Spacing.two,
+    backgroundColor: '#FFFFFF',
+  },
+  tabsScroll: {
+    flex: 1,
+  },
+  tabsContent: {
+    flexGrow: 1,
   },
   tabs: {
     flexDirection: 'row',

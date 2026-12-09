@@ -83,11 +83,11 @@ export function GithubAuthTest() {
           <ThemedText style={styles.buttonText}>Continue with GitHub</ThemedText>
         )}
       </Pressable>
-      <ThemedText type="small" accessibilityLiveRegion="polite">
+      <ThemedText type="small" style={styles.statusText} accessibilityLiveRegion="polite">
         {supported ? message : 'GitHub PKCE sign-in is currently configured for iOS and Android.'}
       </ThemedText>
       {auth ? (
-        <ThemedText type="small">
+        <ThemedText type="small" style={styles.statusText}>
           Signed-in account: {auth.user.email}
         </ThemedText>
       ) : null}
@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
   container: {
     gap: Spacing.two,
     alignSelf: 'stretch',
+    backgroundColor: 'transparent',
   },
   button: {
     minHeight: 48,
@@ -110,6 +111,9 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#fff',
+  },
+  statusText: {
+    color: '#D4D8DE',
   },
   disabledButton: {
     opacity: 0.55,

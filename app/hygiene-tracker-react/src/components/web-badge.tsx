@@ -32,6 +32,7 @@ const styles = StyleSheet.create({
     padding: Spacing.five,
     alignItems: 'center',
     gap: Spacing.two,
+    backgroundColor: 'transparent',
   },
   versionText: {
     textAlign: 'center',

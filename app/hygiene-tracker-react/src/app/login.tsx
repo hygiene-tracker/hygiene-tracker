@@ -29,7 +29,9 @@ const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 const githubClientId = process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID;
 const googleConfigured = Platform.OS === 'web'
   ? Boolean(webClientId)
-  : Boolean(webClientId || androidClientId || iosClientId);
+  : Platform.OS === 'android'
+    ? Boolean(androidClientId)
+    : Boolean(iosClientId);
 const githubConfigured = Boolean(githubClientId);
 const githubDiscovery = {
   authorizationEndpoint: 'https://github.com/login/oauth/authorize',
@@ -154,8 +156,8 @@ export default function LoginScreen() {
     Animated.spring(scale, { toValue, useNativeDriver: true, speed: 24, bounciness: 4 }).start();
   };
   const [googleRequest, , promptGoogleAsync] = Google.useIdTokenAuthRequest({
-    androidClientId: androidClientId || webClientId || 'missing.apps.googleusercontent.com',
-    iosClientId: iosClientId || webClientId || 'missing.apps.googleusercontent.com',
+    androidClientId: androidClientId || 'missing.apps.googleusercontent.com',
+    iosClientId: iosClientId || 'missing.apps.googleusercontent.com',
     webClientId: webClientId || 'missing.apps.googleusercontent.com',
     scopes: ['openid', 'email', 'profile'],
     selectAccount: true,
