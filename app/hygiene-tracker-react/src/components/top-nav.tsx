@@ -24,7 +24,9 @@ export function TopNav() {
   const insets = useSafeAreaInsets();
   const isMobile = width < 600;
   const [menuOpen, setMenuOpen] = useState(false);
-  const visibleTabs = tabs.filter((tab) => tab.href !== '/admin' || user?.role === 'ADMIN');
+  const visibleTabs = tabs.filter(
+    (tab) => (tab.href !== '/admin' && tab.href !== '/explore') || user?.role === 'ADMIN'
+  );
 
   useEffect(() => {
     setMenuOpen(false);
