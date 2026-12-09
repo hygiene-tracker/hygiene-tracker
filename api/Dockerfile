@@ -10,13 +10,29 @@ WORKDIR /workspace
 # Gradle wrapper and build files first, so dependencies are cached until they change.
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
-RUN ./gradlew --no-daemon dependencies > /dev/null
+RUN set -eux; \
+    for attempt in 1 2 3 4 5; do \
+      if ./gradlew --no-daemon dependencies; then \
+        exit 0; \
+      fi; \
+      sleep $((attempt * 10)); \
+    done; \
+    exit 1
 
 # Tests are skipped here: CI runs them in its own job, and they need Docker (Testcontainers),
 # which isn't available inside an image build.
 COPY src src
-RUN ./gradlew --no-daemon bootJar -x test \
-    && find build/libs -name '*.jar' ! -name '*-plain.jar' -exec cp {} app.jar \;
+RUN set -eux; \
+    for attempt in 1 2 3 4 5; do \
+      if ./gradlew --no-daemon bootJar -x test; then \
+        break; \
+      fi; \
+      if [ "$attempt" -eq 5 ]; then \
+        exit 1; \
+      fi; \
+      sleep $((attempt * 10)); \
+    done; \
+    find build/libs -name '*.jar' ! -name '*-plain.jar' -exec cp {} app.jar \;
 
 # ---- Run ---------------------------------------------------------------------------------
 FROM eclipse-temurin:21-jre
