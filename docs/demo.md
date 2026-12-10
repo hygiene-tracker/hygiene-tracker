@@ -1,6 +1,6 @@
 # Demo Script
 
-The script for the dry run. It runs against **production**, starts from a fresh account created
+The script for the final presentation. It runs against **production**, starts from a fresh account created
 live, and leads with the vertical slice from the [PRD](prd.md): **log a shower and see the streak
 and score update** (PRD-4, PRD-5). For operations (deploy, roll back, logs, secrets, admins), see
 the [runbook](runbook.md).
@@ -10,7 +10,7 @@ the [runbook](runbook.md).
 | Web app | <https://hygiene-tracker-web.onrender.com> |
 | API health | <https://hygiene-tracker.onrender.com/actuator/health> |
 | Swagger UI | <https://hygiene-tracker.onrender.com/swagger-ui.html> |
-| Release running | `v1.0.0` |
+| Release running | `v1.1.0` (the final release) |
 
 ## Part 1: The vertical slice (PRD-1, PRD-4, PRD-5)
 
@@ -18,8 +18,9 @@ the [runbook](runbook.md).
 
 - **Do:** open the web app in a private window, press the Google sign-in button and sign in with
   the demo Google account.
-- **See:** **Home**: "Welcome back" and "No showers logged yet" instead of zeros. The tabs are 
-Home, Testing, Leaderboard and Account. There is no Admin tab for a regular user.
+- **See:** **Home**: "Welcome back" and "No showers logged yet" instead of zeros, and an empty
+  shower history. The tabs are Home, Leaderboard and Account. There is no Admin tab for a regular
+  user.
 - **Say:** "No password is stored. The API checks the sign-in with Google, creates the user and
   issues its own JWT."
 
@@ -36,9 +37,9 @@ Home, Testing, Leaderboard and Account. There is no Admin tab for a regular user
 
 ### 4. The streak and score update (PRD-5)
 
-- **Do:** scroll up to the stats above the form.
-- **See:** without reloading, they show streak **1 day**, score **10**,
-  "Showered today" and 0 points lost.
+- **Do:** scroll up to the stats above the form, then down to **Shower history**.
+- **See:** without reloading, the stats show streak **1 day**, score **10**, "Showered today" and
+  0 points lost, and the history lists the shower: today's date, "10 min, Shampoo".
 - **Say:** "The first shower of a day is worth 10 points, the second 5, more are worth 0. Each
   missed day in a row costs 2 more points than the last."
 
@@ -77,9 +78,10 @@ in their own browser.
 - **Do:** as admin A, flip your own **Admin / User** switch.
 - **See:** "You can't revoke your own admin role".
 - Afterward, admin A makes B an admin again.
-
-The **Ban / Unban** and **Delete account** controls on the Admin page are not connected to the API
-yet ([#135], [#136]); they change only the screen. Don't use them in the demo.
+- **Do:** as admin A, press ⚙ on a regular user's row, flip **Ban / Unban** on, then open
+  **Leaderboard**.
+- **See:** the banned user is gone. Flip the switch back on the Admin page and they return
+  ([#135], [#136]).
 
 ### 8. Delete the account (PRD-3)
 
@@ -105,26 +107,33 @@ labeled `dry-run` with an owner and a milestone.
 We draw one card and perform it live on production, using the [runbook](runbook.md). If the
 runbook doesn't cover a step, say so and keep going.
 
-### A user who does not own a resource requests it (not ready)
+### A user who does not own a resource requests it
 
-- **Say:** "`GET /api/showers/{id}` is in our contract and PRD-4 ([#4]), but it isn't built yet,
-  so there is no shower ID to request. When it is, another user's shower returns 404 'Not found'."
-- **Show what exists:** every endpoint takes the user from the token, never from the URL, so there
-  is no way to name someone else's data. The tests that prove it:
-  `ProfileApiIntegrationTest.updatingMyProfileNeverChangesAnotherUser` and
-  `StatsApiIntegrationTest.countsOnlyTheSignedInUsersShowers`.
+Needs two signed-in users, A and B, each with their token (web app: DevTools, Application, Local
+Storage, `hygiene-tracker.auth-response`, `token`).
+
+```bash
+API=https://hygiene-tracker.onrender.com
+curl -H "Authorization: Bearer $TOKEN_A" "$API/api/showers?size=1"        # note A's shower id
+curl -i -H "Authorization: Bearer $TOKEN_A" "$API/api/showers/<id>"       # 200: A sees it
+curl -i -H "Authorization: Bearer $TOKEN_B" "$API/api/showers/<id>"       # 404 "Not found"
+```
+
+- **Say:** "Showers are looked up by ID **and** owner, so B gets the same 404 as for a shower that
+  doesn't exist and can't tell it's there (PRD-4, [#4])." The test that proves it:
+  `ShowerApiIntegrationTest.anotherUsersShowerGets404AndRevealsNothing`.
 
 ### Roll back production, then forward
 
-[Runbook: Roll back](runbook.md#roll-back). No migrations were added after `v0.3.0`, so rolling
+[Runbook: Roll back](runbook.md#roll-back). No migrations were added after `v1.0.1`, so rolling
 back is safe.
 
-1. Render, `hygiene-tracker`, **Manual Deploy**, **Deploy a specific commit**, `bd04ae5`
-   (`v0.3.0`). Do the same for `hygiene-tracker-web`.
-2. When both are live: Swagger no longer lists `/api/showers` or `/api/admin/users`, and the web
-   app has no Account or Leaderboard tab and no shower form.
-3. Roll forward: deploy `5a55cd5` (`v1.0.0`) to both services the same way.
-4. Check health, and that Home shows **Log a shower** again.
+1. Render, `hygiene-tracker`, **Manual Deploy**, **Deploy a specific commit**, `1c88185`
+   (`v1.0.1`). Do the same for `hygiene-tracker-web`.
+2. When both are live: Swagger no longer lists `GET /api/showers/{id}`, and Home has no
+   **Shower history**.
+3. Roll forward: deploy the `v1.1.0` release commit to both services the same way.
+4. Check health, and that Home shows **Shower history** again.
 
 Each deploy takes a few minutes; talk through the runbook while it builds.
 

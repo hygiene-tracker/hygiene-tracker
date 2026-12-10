@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import com.hygienetracker.api.dto.ShowerPageResponse;
 import org.springframework.data.domain.Page;
@@ -23,6 +24,7 @@ import com.hygienetracker.api.error.InvalidShowerDateException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Logs showers and reads a user's shower history (PRD-4). */
 @Service
 public class ShowerService {
 
@@ -45,6 +47,15 @@ public class ShowerService {
         this.clock = clock;
     }
 
+    /**
+     * Logs a shower for the user and returns it with their recalculated stats.
+     *
+     * @param userId  the signed-in user's ID
+     * @param request the shower to log; its date must be within one day of today
+     * @return the saved shower and the user's updated stats
+     * @throws InvalidShowerDateException if the date is more than a day from today
+     * @throws IllegalArgumentException   if the user doesn't exist
+     */
     @Transactional
     public LogShowerResponse logShower(Long userId, LogShowerRequest request) {
         LocalDate today = LocalDate.now(clock);
@@ -95,6 +106,14 @@ public class ShowerService {
         return new LogShowerResponse(shower, updatedStats);
     }
 
+    /**
+     * One page of the user's showers, newest first (by date, then time logged).
+     *
+     * @param userId the signed-in user's ID
+     * @param page   the page, starting at 0
+     * @param size   showers per page
+     * @return the page of showers
+     */
     @Transactional(readOnly = true)
     public ShowerPageResponse getMyShowers(Long userId, int page, int size) {
         Sort sort = Sort.by(
@@ -108,19 +127,7 @@ public class ShowerService {
 
         List<LogShowerResponse.Shower> showers = showerPage.getContent()
                 .stream()
-                .map(log -> {
-                    ShowerDetail detail = log.getShowerDetail();
-
-                    return new LogShowerResponse.Shower(
-                            log.getId(),
-                            log.getMinutes(),
-                            log.getLocalDate(),
-                            log.getLoggedAt(),
-                            detail != null && detail.getShampoo(),
-                            detail != null && detail.getConditioner(),
-                            detail != null && detail.getBodyWash(),
-                            detail != null && detail.getExfoliant());
-                })
+                .map(ShowerService::toShower)
                 .toList();
 
         return new ShowerPageResponse(
@@ -129,5 +136,32 @@ public class ShowerService {
                 showerPage.getSize(),
                 showerPage.getTotalElements(),
                 showerPage.getTotalPages());
+    }
+
+    /**
+     * One of the user's own showers (PRD-4). Another user's shower is treated as missing.
+     *
+     * @param userId   the authenticated user's ID
+     * @param showerId the shower's ID
+     * @return the shower, or empty if it doesn't exist or belongs to another user
+     */
+    @Transactional(readOnly = true)
+    public Optional<LogShowerResponse.Shower> getMyShower(long userId, long showerId) {
+        return activityLogs.findShowerByIdAndUserId(showerId, userId)
+                .map(ShowerService::toShower);
+    }
+
+    private static LogShowerResponse.Shower toShower(ActivityLog log) {
+        ShowerDetail detail = log.getShowerDetail();
+
+        return new LogShowerResponse.Shower(
+                log.getId(),
+                log.getMinutes(),
+                log.getLocalDate(),
+                log.getLoggedAt(),
+                detail != null && detail.getShampoo(),
+                detail != null && detail.getConditioner(),
+                detail != null && detail.getBodyWash(),
+                detail != null && detail.getExfoliant());
     }
 }

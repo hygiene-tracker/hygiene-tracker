@@ -1,5 +1,6 @@
 import { apiFetch } from '@/services/api-client';
 
+/** One row of the leaderboard (`LeaderboardEntry` in `docs/openapi.yaml`). Never includes an email. */
 export type LeaderboardEntry = {
   userId: number;
   rank: number;
@@ -9,11 +10,18 @@ export type LeaderboardEntry = {
   streak: number | null;
 };
 
+/** The top 10 by 30-day score, and every user tied for the lowest score (PRD-6). */
 export type LeaderboardResponse = {
   top: LeaderboardEntry[];
   losers: LeaderboardEntry[];
 };
 
+/**
+ * Loads the leaderboard from `GET /api/leaderboard`.
+ *
+ * @returns the top users and the losers
+ * @throws Error with a message to show the user if the request fails
+ */
 export async function fetchLeaderboard(): Promise<LeaderboardResponse> {
   const path = '/api/leaderboard';
   const response = await apiFetch(path);

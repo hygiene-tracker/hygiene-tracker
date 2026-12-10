@@ -11,6 +11,7 @@ import com.hygienetracker.api.error.InvalidShowerDateException;
 import jakarta.validation.Valid;
 import com.hygienetracker.api.dto.ShowerPageResponse;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Logging and reading the signed-in user's showers (PRD-4). Every route uses only the caller's own showers. */
 @RestController
 @RequestMapping("/api/showers")
 public class ShowerController {
@@ -35,6 +37,14 @@ public class ShowerController {
         this.showerService = showerService;
     }
 
+    /**
+     * {@code GET /api/showers}: one page of the signed-in user's showers, newest first.
+     *
+     * @param jwt  the signed-in user's token; its subject is their user id
+     * @param page the page, starting at 0
+     * @param size showers per page, 1 to 100
+     * @return 200 with the page, or 400 as a {@link Problem} for an invalid page or size
+     */
     @GetMapping
     public ResponseEntity<?> getMyShowers(
             @AuthenticationPrincipal Jwt jwt,
@@ -65,6 +75,37 @@ public class ShowerController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * {@code GET /api/showers/{id}}: one of the signed-in user's showers. Another user's shower
+     * returns 404, the same as one that doesn't exist (PRD-4).
+     *
+     * @param id  the shower's ID
+     * @param jwt the signed-in user's token; its subject is their user id
+     * @return 200 with the shower, or 404 as a {@link Problem}
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getMyShower(
+            @PathVariable long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        long userId = Long.parseLong(jwt.getSubject());
+
+        return showerService.getMyShower(userId, id)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> Problem.response(
+                        HttpStatus.NOT_FOUND,
+                        "Not found",
+                        PATH + "/" + id));
+    }
+
+    /**
+     * {@code POST /api/showers}: logs a shower and returns it with the user's updated stats, so the
+     * app can show the new streak and score without another request.
+     *
+     * @param request the shower's minutes (1 to 120), date and products
+     * @param jwt     the signed-in user's token; its subject is their user id
+     * @return 201 with the shower and stats, or 400 as a {@link Problem}
+     */
     @PostMapping
     public ResponseEntity<?> logShower(
             @Valid @RequestBody LogShowerRequest request,
@@ -89,6 +130,7 @@ public class ShowerController {
         }
     }
 
+    /** An invalid body (e.g. 0 minutes) is a 400 Problem listing every invalid field. */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Problem> handleValidation(
             MethodArgumentNotValidException exception) {
@@ -108,6 +150,7 @@ public class ShowerController {
         return Problem.validationResponse(detail, PATH, errors);
     }
 
+    /** A date more than a day from today is a 400 Problem on the {@code localDate} field. */
     @ExceptionHandler(InvalidShowerDateException.class)
     public ResponseEntity<Problem> handleInvalidShowerDate(
             InvalidShowerDateException exception) {

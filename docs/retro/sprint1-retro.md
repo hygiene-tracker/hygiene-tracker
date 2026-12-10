@@ -11,9 +11,9 @@
 
 | Metric | Count |
 |---|---:|
-| Work items planned | [13] |
-| Work items completed | [4] |
-| Work items carried over | [9] |
+| Work items planned | 13 |
+| Work items completed | 4 |
+| Work items carried over | 9 |
 
 *Counts are based on sprint issues/tasks.*
 
@@ -34,5 +34,5 @@
 
 ## Sprint Deliverables
 
-- [ ] Sprint 1 release `v0.1.0` published with release notes.
-- [ ] Sprint 1 retrospective documented.
+- [x] Sprint 1 release `v0.1.0` published with release notes (published 2026-11-12, after the sprint ended).
+- [x] Sprint 1 retrospective documented.

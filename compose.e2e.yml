@@ -1,0 +1,9 @@
+# Adds the test-only e2e profile to the local stack for the Playwright test. Never used in production.
+#   docker compose -f compose.yml -f compose.e2e.yml up --build
+# The e2e profile adds POST /api/test/token, which signs in @example.test accounts without
+# GitHub or Google (see api/src/main/java/com/hygienetracker/api/e2e).
+
+services:
+  api:
+    environment:
+      SPRING_PROFILES_ACTIVE: e2e

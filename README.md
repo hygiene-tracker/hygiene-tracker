@@ -21,6 +21,7 @@ or Google. Admins moderate the leaderboard.
 - [Run the tests](#run-the-tests)
   - [API tests](#api-tests)
   - [App lint and unit tests](#app-lint-and-unit-tests)
+  - [End-to-end test](#end-to-end-test)
   - [API connection check](#api-connection-check)
   - [Sign-in check (team only)](#sign-in-check-team-only)
   - [CI](#ci)
@@ -203,6 +204,24 @@ npm run test:coverage
 validation code (`src/validation/`) is below 80% coverage. `npm test` runs them without the
 coverage report.
 
+### End-to-end test
+
+One Playwright test walks the vertical slice (sign in, log a shower, see the streak, score and
+history update) through the web app and the real API, with an axe accessibility scan. It signs in
+through `POST /api/test/token`, which exists only with the test-only `e2e` profile, so it needs no
+OAuth credentials. From the repository root:
+
+```bash
+docker compose -f compose.yml -f compose.e2e.yml up --build --detach
+cd app/hygiene-tracker-react
+npx playwright install chromium   # first time only
+npm run test:e2e
+```
+
+Playwright builds the web app against `http://localhost:8080` and serves it on port 8081 (stop
+`npx expo start` first if it is using that port). Run `docker compose up --build` again afterward to
+go back to the normal stack without the `e2e` profile.
+
 ### API connection check
 
 With the API running (step 1), from `app/hygiene-tracker-react`:
@@ -234,8 +253,8 @@ persists, then use **Sign out** and check the login screen returns.
 
 ### CI
 
-Every pull request runs the API tests, lints and tests the app (Jest), builds the Docker image
-and runs a gitleaks secret scan in GitHub Actions, and CodeQL scans the code. A pull request
+Every pull request runs the API tests, lints and tests the app (Jest), builds the Docker image,
+runs the Playwright end-to-end test and runs a gitleaks secret scan in GitHub Actions, and CodeQL scans the code. A pull request
 can't merge until its required checks pass. Dependabot opens weekly pull requests for npm and
 Gradle updates.
 

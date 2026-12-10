@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { ShowerHistory } from '@/components/shower-history';
 import { ShowerLogForm } from '@/components/shower-log-form';
 import { StatsPanel } from '@/components/stats-panel';
 import { ThemedText } from '@/components/themed-text';
@@ -10,7 +11,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { MobileFooter } from '@/components/mobile-footer';
 import { useAuth } from '@/context/auth-context';
 
-/** Home: a greeting, shower logging form, and the signed-in user's stats. */
+/** Home: a greeting, the signed-in user's stats, the shower logging form and their shower history. */
 export function HomeScreen() {
   const { user } = useAuth();
   const [statsRefreshKey, setStatsRefreshKey] = useState(0);
@@ -33,6 +34,7 @@ export function HomeScreen() {
         </ThemedText>
         <StatsPanel refreshKey={statsRefreshKey} />
         <ShowerLogForm onLogged={() => setStatsRefreshKey((current) => current + 1)} />
+        <ShowerHistory refreshKey={statsRefreshKey} />
         <MobileFooter />
       </ScrollView>
     </ThemedView>

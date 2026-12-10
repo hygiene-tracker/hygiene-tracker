@@ -1,16 +1,15 @@
 # Threat model
 
 Five threats to Hygiene Tracker, grouped by STRIDE category. Each mitigation links to the test,
-config or workflow that implements it. Mitigations marked **Planned** link to the issue that will
-add them.
+config or workflow that implements it.
 
 | # | Threat | STRIDE | Status |
 |---|---|---|---|
-| 1 | [Cross-user access](#1-information-disclosure-cross-user-access) | Information disclosure | Planned |
+| 1 | [Cross-user access](#1-information-disclosure-cross-user-access) | Information disclosure | In place |
 | 2 | [Token theft or replay](#2-spoofing-token-theft-or-replay) | Spoofing | In place |
 | 3 | [Secret leakage](#3-information-disclosure-secret-leakage) | Information disclosure | In place |
 | 4 | [Vulnerable dependencies](#4-tampering-vulnerable-dependencies) | Tampering | In place |
-| 5 | [Destructive admin action](#5-elevation-of-privilege-destructive-admin-action) | Elevation of privilege | Planned |
+| 5 | [Destructive admin action](#5-elevation-of-privilege-destructive-admin-action) | Elevation of privilege | In place |
 
 ---
 
@@ -24,9 +23,17 @@ in the URL (an IDOR).
   query string.
 - Owned resources are looked up by ID **and** owner. Another user's resource returns 404, the same
   as one that doesn't exist, so IDs can't be probed.
-- **Planned:** ownership tests for each owned resource, starting with showers in PRD-4.2
-  ([#38](https://github.com/hygiene-tracker/hygiene-tracker/issues/38)): "Given another user's
-  shower, when I request it, then I get Not found."
+- Ownership tests for each owned resource:
+  - Showers: requesting another user's shower returns 404 "Not found" without their data
+    ([`ShowerApiIntegrationTest`](../api/src/test/java/com/hygienetracker/api/controller/ShowerApiIntegrationTest.java)
+    `anotherUsersShowerGets404AndRevealsNothing`), and the history lists only your own showers
+    (`getShowersReturnsOnlyAuthenticatedUsersHistory`).
+  - Profile: updating your profile never changes another user's
+    ([`ProfileApiIntegrationTest`](../api/src/test/java/com/hygienetracker/api/controller/ProfileApiIntegrationTest.java)
+    `updatingMyProfileNeverChangesAnotherUser`).
+  - Stats: your stats count only your own showers
+    ([`StatsApiIntegrationTest`](../api/src/test/java/com/hygienetracker/api/controller/StatsApiIntegrationTest.java)
+    `countsOnlyTheSignedInUsersShowers`).
 
 ## 2. Spoofing: token theft or replay
 
@@ -52,7 +59,13 @@ in the URL (an IDOR).
   [`SecurityConfig`](../api/src/main/java/com/hygienetracker/api/config/SecurityConfig.java) was
   dismissed for this reason.
 - All traffic to Render is HTTPS.
-- **Planned:** an ADR on where the web client stores the token (Sprint 3).
+- The test-only `POST /api/test/token`, which the end-to-end test uses to sign in, exists only with
+  the `e2e` profile and only signs in `@example.test` accounts. Without the profile it doesn't
+  exist ([`E2eProfileAbsentTest`](../api/src/test/java/com/hygienetracker/api/e2e/E2eProfileAbsentTest.java)), and the profile refuses to
+  start with `prod` or on Render ([`E2eConfigTest`](../api/src/test/java/com/hygienetracker/api/e2e/E2eConfigTest.java)).
+- Known risk: the web app keeps the token in `localStorage`, where a cross-site scripting bug could
+  read it. The one-hour expiry limits how long a stolen token works, and the app renders no
+  user-supplied HTML. Android keeps it in the device's secure storage (`expo-secure-store`).
 
 ## 3. Information disclosure: secret leakage
 
@@ -90,11 +103,15 @@ in the URL (an IDOR).
 **Threat:** a regular user, or an admin whose role was revoked, bans users or revokes admin roles.
 
 **Mitigations:**
-- The JWT's `roles` claim is mapped to Spring roles, so admin endpoints can require `ADMIN`:
-  [`SecurityConfig`](../api/src/main/java/com/hygienetracker/api/config/SecurityConfig.java).
-- Tokens expire after one hour. Once users are stored
-  ([#87](https://github.com/hygiene-tracker/hygiene-tracker/issues/87)), roles are read from the
-  database each time a token is issued, so a revoked admin loses access within the hour.
-- **Planned:** with PRD-7 ([#7](https://github.com/hygiene-tracker/hygiene-tracker/issues/7)),
-  tests that a non-admin gets 403 on every admin endpoint and that a revoked admin gets 403 and
-  nothing changes.
+- `/api/admin/**` requires the `ADMIN` role, read from the database on every request rather than
+  from the token, so revoking it takes effect on the user's next request
+  ([`SecurityConfig`](../api/src/main/java/com/hygienetracker/api/config/SecurityConfig.java),
+  [ADR-0004](adr/0004-roles-from-database.md)). Tested in
+  [`AdminApiIntegrationTest`](../api/src/test/java/com/hygienetracker/api/controller/AdminApiIntegrationTest.java):
+  `adminRoleIsReadFromTheDatabaseNotTheToken`, `revokedAdminCannotBan` and
+  `revokedAdminCannotRevokeTheAdminWhoRevokedThem`.
+- An admin can't revoke their own role or ban themselves, so the last admin can't lock everyone
+  out: `adminCannotRevokeTheirOwnRole`, `adminCannotBanThemselves`.
+- Banning hides a user from the leaderboard but deletes nothing, and unbanning restores them:
+  `bannedUserLeavesTheLeaderboardButKeepsTheirAccountAndShowers`,
+  `unbanRemovesTheBanAndTheUserIsListedAsFree`.

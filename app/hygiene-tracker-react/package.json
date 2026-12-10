@@ -32,7 +32,9 @@
     "react-native-worklets": "0.13.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@jest/globals": "~30.5.2",
+    "@playwright/test": "^1.65.2",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
@@ -56,19 +58,22 @@
     "test:api": "node --test tests/api-connectivity.test.cjs",
     "test:connection": "node --test tests/api-connectivity.test.cjs",
     "test": "jest",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "test:e2e": "playwright test"
   },
   "private": true,
   "jest": {
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "<rootDir>/tests/"
+      "<rootDir>/tests/",
+      "<rootDir>/e2e/"
     ],
     "collectCoverageFrom": [
       "src/validation/**/*.{ts,tsx}",
       "src/services/stats.ts",
       "src/services/profile.ts",
+      "src/services/showers.ts",
       "!src/**/*.test.{ts,tsx}"
     ],
     "coverageThreshold": {

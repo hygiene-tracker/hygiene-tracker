@@ -3,6 +3,10 @@ package com.hygienetracker.api.entity;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * One sign-in account (GitHub or Google) linked to a {@link User}. The provider and the provider's
+ * own user ID are unique together, so the same GitHub or Google account always maps to one user.
+ */
 @Entity
 @Table(
         name = "identities",

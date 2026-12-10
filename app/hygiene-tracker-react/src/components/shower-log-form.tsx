@@ -110,7 +110,7 @@ export function ShowerLogForm({ onLogged }: ShowerLogFormProps) {
           <Pressable
             key={product.key}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: products[product.key] }}
+            aria-checked={products[product.key]}
             disabled={isSubmitting}
             onPress={() => toggleProduct(product.key)}
             style={styles.productOption}>
@@ -119,7 +119,7 @@ export function ShowerLogForm({ onLogged }: ShowerLogFormProps) {
                 styles.checkbox,
                 {
                   borderColor: '#4D9DA9',
-                  backgroundColor: products[product.key] ? '#1B9B8A' : '#F3FEFF',
+                  backgroundColor: products[product.key] ? '#16806F' : '#F3FEFF',
                 },
               ]}>
               {products[product.key] && (
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     alignItems: 'center',
-    backgroundColor: '#1B9B8A',
+    backgroundColor: '#16806F',
     borderRadius: Spacing.two,
     padding: Spacing.three,
   },
@@ -214,6 +214,6 @@ const styles = StyleSheet.create({
     color: '#B42318',
   },
   success: {
-    color: '#16803C',
+    color: '#147636',
   },
 });

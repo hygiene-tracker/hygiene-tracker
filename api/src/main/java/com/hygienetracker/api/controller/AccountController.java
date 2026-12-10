@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Deletes the signed-in user's own account (PRD-3). */
 @RestController
 @RequestMapping("/api/account")
 public class AccountController {
@@ -23,6 +24,13 @@ public class AccountController {
         this.accountService = accountService;
     }
 
+    /**
+     * {@code DELETE /api/account}: deletes the signed-in user and all of their data (showers,
+     * sign-in identities). The app then signs them out.
+     *
+     * @param jwt the signed-in user's token; its subject is their user id
+     * @return 204, or 404 as a {@link Problem} if the account was already deleted
+     */
     @DeleteMapping
     public ResponseEntity<?> deleteAccount(
             @AuthenticationPrincipal Jwt jwt) {
