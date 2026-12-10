@@ -61,7 +61,8 @@ public class E2eConfig {
         http
             .securityMatcher("/api/test/**")
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-            .csrf(csrf -> csrf.disable())
+            // No cookies or sessions here, so there is nothing for CSRF to protect.
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/test/**"))
             .cors(cors -> {})
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         return http.build();

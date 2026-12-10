@@ -14,6 +14,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:8081',
+    // The app sends the browser's local date, and the API decides "today" in this time zone
+    // (app.time-zone). CI runs in UTC, so without this the dates disagree in the evening.
+    timezoneId: 'America/Los_Angeles',
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
