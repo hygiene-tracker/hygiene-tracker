@@ -5,6 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.time.Instant;
 
+/**
+ * A person who has signed in at least once. Their {@code role} ({@code USER} or {@code ADMIN}) is
+ * the one access checks use (ADR-0004). Deleting a user deletes their activity logs.
+ */
 @Entity
 @Table(
     name = "users",

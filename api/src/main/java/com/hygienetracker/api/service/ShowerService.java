@@ -24,6 +24,7 @@ import com.hygienetracker.api.error.InvalidShowerDateException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Logs showers and reads a user's shower history (PRD-4). */
 @Service
 public class ShowerService {
 
@@ -46,6 +47,15 @@ public class ShowerService {
         this.clock = clock;
     }
 
+    /**
+     * Logs a shower for the user and returns it with their recalculated stats.
+     *
+     * @param userId  the signed-in user's ID
+     * @param request the shower to log; its date must be within one day of today
+     * @return the saved shower and the user's updated stats
+     * @throws InvalidShowerDateException if the date is more than a day from today
+     * @throws IllegalArgumentException   if the user doesn't exist
+     */
     @Transactional
     public LogShowerResponse logShower(Long userId, LogShowerRequest request) {
         LocalDate today = LocalDate.now(clock);
@@ -96,6 +106,14 @@ public class ShowerService {
         return new LogShowerResponse(shower, updatedStats);
     }
 
+    /**
+     * One page of the user's showers, newest first (by date, then time logged).
+     *
+     * @param userId the signed-in user's ID
+     * @param page   the page, starting at 0
+     * @param size   showers per page
+     * @return the page of showers
+     */
     @Transactional(readOnly = true)
     public ShowerPageResponse getMyShowers(Long userId, int page, int size) {
         Sort sort = Sort.by(

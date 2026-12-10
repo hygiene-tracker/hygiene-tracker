@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+/** A user's current ban (PRD-7). A banned user is hidden from the leaderboard; unbanning deletes the row. */
 @Entity
 @Table(name = "bans")
 public class Ban {

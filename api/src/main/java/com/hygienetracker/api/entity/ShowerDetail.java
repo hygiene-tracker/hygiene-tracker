@@ -2,6 +2,7 @@ package com.hygienetracker.api.entity;
 
 import jakarta.persistence.*;
 
+/** The products used in one logged shower; one row per shower {@link ActivityLog}. */
 @Entity
 @Table(name = "shower_details")
 public class ShowerDetail {

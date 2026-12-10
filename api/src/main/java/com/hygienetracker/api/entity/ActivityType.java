@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/** A kind of hygiene activity. Only {@code SHOWER} exists this term (PRD: not building other types). */
 @Entity
 @Table(name = "activity_types")
 public class ActivityType {
