@@ -69,6 +69,7 @@
       "src/validation/**/*.{ts,tsx}",
       "src/services/stats.ts",
       "src/services/profile.ts",
+      "src/services/showers.ts",
       "!src/**/*.test.{ts,tsx}"
     ],
     "coverageThreshold": {
