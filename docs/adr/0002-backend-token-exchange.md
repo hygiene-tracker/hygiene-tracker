@@ -1,6 +1,6 @@
 # ADR-0002: Sign-in by backend token exchange
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0004](0004-roles-from-database.md)
 **Date:** 2026-11-10
 **Deciders:** Hugo Ruiz-Mireles (@Hugo-RM), Jaime Serrano Acevedo (@jai-serr-ace), Leonardo Lopez (@leodebuss)
 **Supersedes:** none
