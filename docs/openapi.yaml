@@ -38,7 +38,9 @@ tags:
 
 servers:
   - url: https://hygiene-tracker.onrender.com
-    description: Local (docker compose up). The production URL is added at deploy.
+    description: Production (Render)
+  - url: http://localhost:8080
+    description: Local (docker compose up)
 
 security:
   - bearerAuth: []
@@ -59,6 +61,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
+
+  /api/connection-test:
+    get:
+      tags: [Health]
+      operationId: getConnectionTest
+      summary: Check that the app's JWT is accepted
+      description: A diagnostic used by the app to confirm its token works. Returns the token's subject.
+      responses:
+        '200':
+          description: The token is valid
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, subject, authenticated]
+                properties:
+                  status:
+                    type: string
+                    example: AUTHENTICATED
+                  subject:
+                    type: string
+                    description: The user's ID from the token
+                    example: '42'
+                  authenticated:
+                    type: boolean
+                    example: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /actuator/health:
     get:
@@ -192,9 +222,10 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/account:
     delete:
       tags: [Me]
-      operationId: deleteMe
+      operationId: deleteMyAccount
       summary: Delete my account (PRD-3)
       description: Deletes the user and all of their data.
       responses:
@@ -202,6 +233,8 @@ paths:
           description: The account and its data are deleted
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/me/stats:
     get:

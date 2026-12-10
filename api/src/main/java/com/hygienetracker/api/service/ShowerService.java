@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import com.hygienetracker.api.dto.ShowerPageResponse;
 import org.springframework.data.domain.Page;
@@ -108,19 +109,7 @@ public class ShowerService {
 
         List<LogShowerResponse.Shower> showers = showerPage.getContent()
                 .stream()
-                .map(log -> {
-                    ShowerDetail detail = log.getShowerDetail();
-
-                    return new LogShowerResponse.Shower(
-                            log.getId(),
-                            log.getMinutes(),
-                            log.getLocalDate(),
-                            log.getLoggedAt(),
-                            detail != null && detail.getShampoo(),
-                            detail != null && detail.getConditioner(),
-                            detail != null && detail.getBodyWash(),
-                            detail != null && detail.getExfoliant());
-                })
+                .map(ShowerService::toShower)
                 .toList();
 
         return new ShowerPageResponse(
@@ -129,5 +118,32 @@ public class ShowerService {
                 showerPage.getSize(),
                 showerPage.getTotalElements(),
                 showerPage.getTotalPages());
+    }
+
+    /**
+     * One of the user's own showers (PRD-4). Another user's shower is treated as missing.
+     *
+     * @param userId   the authenticated user's ID
+     * @param showerId the shower's ID
+     * @return the shower, or empty if it doesn't exist or belongs to another user
+     */
+    @Transactional(readOnly = true)
+    public Optional<LogShowerResponse.Shower> getMyShower(long userId, long showerId) {
+        return activityLogs.findShowerByIdAndUserId(showerId, userId)
+                .map(ShowerService::toShower);
+    }
+
+    private static LogShowerResponse.Shower toShower(ActivityLog log) {
+        ShowerDetail detail = log.getShowerDetail();
+
+        return new LogShowerResponse.Shower(
+                log.getId(),
+                log.getMinutes(),
+                log.getLocalDate(),
+                log.getLoggedAt(),
+                detail != null && detail.getShampoo(),
+                detail != null && detail.getConditioner(),
+                detail != null && detail.getBodyWash(),
+                detail != null && detail.getExfoliant());
     }
 }

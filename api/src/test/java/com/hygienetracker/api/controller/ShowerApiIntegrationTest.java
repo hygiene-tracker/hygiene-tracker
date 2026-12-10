@@ -20,6 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ShowerApiIntegrationTest {
@@ -342,6 +343,68 @@ class ShowerApiIntegrationTest {
                 .get("/api/showers")
         .then()
                 .statusCode(400);
+    }
+
+    // GET /api/showers/{id}: PRD-4 "Given another user's shower, when I request it, then I get Not found"
+
+    @Test
+    void getShowerReturnsMyOwnShower() {
+        long userId = createUser("own-shower@example.com");
+        long showerId = logShower(userId, 12);
+
+        given()
+                .auth().oauth2(tokenFor(userId))
+        .when()
+                .get("/api/showers/{id}", showerId)
+        .then()
+                .statusCode(200)
+                .contentType(ContentType.JSON)
+                .body("id", equalTo((int) showerId))
+                .body("minutes", equalTo(12))
+                .body("localDate", equalTo(today().toString()));
+    }
+
+    @Test
+    void anotherUsersShowerGets404AndRevealsNothing() {
+        long ownerId = createUser("shower-owner@example.com");
+        long otherUserId = createUser("shower-snooper@example.com");
+        long ownersShowerId = logShower(ownerId, 25);
+
+        given()
+                .auth().oauth2(tokenFor(otherUserId))
+        .when()
+                .get("/api/showers/{id}", ownersShowerId)
+        .then()
+                .statusCode(404)
+                .contentType("application/problem+json")
+                .body("status", equalTo(404))
+                .body("detail", equalTo("Not found"))
+                .body("instance", equalTo("/api/showers/" + ownersShowerId))
+                .body("minutes", nullValue())
+                .body("localDate", nullValue());
+    }
+
+    @Test
+    void showerThatDoesNotExistGets404() {
+        long userId = createUser("missing-shower@example.com");
+
+        given()
+                .auth().oauth2(tokenFor(userId))
+        .when()
+                .get("/api/showers/{id}", Long.MAX_VALUE)
+        .then()
+                .statusCode(404)
+                .contentType("application/problem+json")
+                .body("detail", equalTo("Not found"));
+    }
+
+    @Test
+    void getShowerWithoutTokenGets401() {
+        given()
+        .when()
+                .get("/api/showers/{id}", 1)
+        .then()
+                .statusCode(401);
     }
 
     private LocalDate today() {

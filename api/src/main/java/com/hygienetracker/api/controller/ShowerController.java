@@ -11,6 +11,7 @@ import com.hygienetracker.api.error.InvalidShowerDateException;
 import jakarta.validation.Valid;
 import com.hygienetracker.api.dto.ShowerPageResponse;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -63,6 +64,29 @@ public class ShowerController {
                 size);
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * {@code GET /api/showers/{id}}: one of the signed-in user's showers. Another user's shower
+     * returns 404, the same as one that doesn't exist (PRD-4).
+     *
+     * @param id  the shower's ID
+     * @param jwt the signed-in user's token; its subject is their user id
+     * @return 200 with the shower, or 404 as a {@link Problem}
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getMyShower(
+            @PathVariable long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        long userId = Long.parseLong(jwt.getSubject());
+
+        return showerService.getMyShower(userId, id)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> Problem.response(
+                        HttpStatus.NOT_FOUND,
+                        "Not found",
+                        PATH + "/" + id));
     }
 
     @PostMapping
